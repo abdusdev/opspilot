@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 from agents.llm import get_llm
@@ -16,7 +18,7 @@ ML hint: {ml_hint}
 
 class TriageOutput(BaseModel):
     service: str
-    severity: str
+    severity: Literal["low", "medium", "high", "critical"]
     type: str
 
 
@@ -34,4 +36,4 @@ def triage(state: IncidentState) -> IncidentState:
         "type": result.type,
     }
 
-    return {**state, "triage": triage_result, "status": "investigating"}
+    return {"triage": triage_result, "status": "investigating"}

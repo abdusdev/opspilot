@@ -24,9 +24,12 @@ class MLHint(TypedDict):
     probability: float
 
 
+Severity = Literal["low", "medium", "high", "critical"]
+
+
 class Triage(TypedDict):
     service: str
-    severity: str
+    severity: Severity
     type: str
 
 
