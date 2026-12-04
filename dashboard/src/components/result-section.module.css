@@ -1,0 +1,31 @@
+.outcome {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--line);
+}
+
+.text {
+  margin: 0 0 0.5rem;
+}
+
+.text:last-child {
+  margin: 0;
+}
+
+.info {
+  background: var(--panel);
+  border-left-color: var(--accent);
+}
+
+.good {
+  background: var(--good-soft);
+  border-left-color: var(--good);
+}
+
+.bad {
+  background: var(--bad-soft);
+  border-left-color: var(--bad);
+}
+
+.idle {
+  color: var(--muted);
+}
