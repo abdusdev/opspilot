@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItem, cartCount, cartLines, parseCart, quantityOf } from './cart.ts';
+import { addItem, cartCount, cartLines, parseCart, quantityOf, removeItem, setQuantity } from './cart.ts';
 import type { Product } from './types.ts';
 
 function product(id: number, priceCents: number): Product {
@@ -19,6 +19,23 @@ test('adding a product twice raises its quantity', () => {
 
 test('a quantity stops at 99', () => {
   assert.deepEqual(addItem([{ productId: 1, quantity: 99 }], 1), [{ productId: 1, quantity: 99 }]);
+});
+
+test('changing a quantity keeps it between 1 and 99', () => {
+  const items = [
+    { productId: 1, quantity: 3 },
+    { productId: 2, quantity: 1 },
+  ];
+  assert.equal(quantityOf(setQuantity(items, 1, 4), 1), 4);
+  assert.equal(quantityOf(setQuantity(items, 1, 0), 1), 1);
+  assert.equal(quantityOf(setQuantity(items, 1, 150), 1), 99);
+  assert.equal(quantityOf(setQuantity(items, 1, 4), 2), 1);
+});
+
+test('removing takes out only that product', () => {
+  assert.deepEqual(removeItem([{ productId: 1, quantity: 3 }, { productId: 2, quantity: 1 }], 1), [
+    { productId: 2, quantity: 1 },
+  ]);
 });
 
 test('ignores a stored cart that is damaged', () => {

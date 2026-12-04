@@ -48,6 +48,16 @@ export function addItem(items: CartItem[], productId: number): CartItem[] {
   );
 }
 
+/** Sets a line's quantity, kept between 1 and 99. Use removeItem to take a product out. */
+export function setQuantity(items: CartItem[], productId: number, quantity: number): CartItem[] {
+  const next = Math.min(Math.max(Math.trunc(quantity), 1), MAX_QUANTITY);
+  return items.map((item) => (item.productId === productId ? { productId, quantity: next } : item));
+}
+
+export function removeItem(items: CartItem[], productId: number): CartItem[] {
+  return items.filter((item) => item.productId !== productId);
+}
+
 export interface CartLine {
   product: Product;
   quantity: number;
