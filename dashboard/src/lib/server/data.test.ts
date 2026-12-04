@@ -56,38 +56,72 @@ describe('the sample incidents', () => {
 });
 
 describe('calls the browser may make', () => {
-  it('are the list and one incident', () => {
+  it('are the ones the contract gives the dashboard', () => {
     expect(matchRoute('GET', ['incidents'])).toEqual({ name: 'list' });
     expect(matchRoute('GET', ['incidents', '12'])).toEqual({ name: 'detail', id: 12 });
+    expect(matchRoute('GET', ['incidents', '12', 'stream'])).toEqual({ name: 'stream', id: 12 });
+    expect(matchRoute('POST', ['incidents', '12', 'approve'])).toEqual({ name: 'approve', id: 12 });
+    expect(matchRoute('POST', ['incidents', '12', 'reject'])).toEqual({ name: 'reject', id: 12 });
+    expect(matchRoute('POST', ['ask'])).toEqual({ name: 'ask' });
   });
 
   it.each([
     ['GET', ['internal', 'incidents']],
+    ['POST', ['internal', 'incidents', '12', 'result']],
     ['GET', ['metrics']],
     ['GET', ['incidents', '..']],
-    ['GET', ['incidents', '12', 'anything']],
+    ['GET', ['incidents', '12', 'approve']],
+    ['POST', ['incidents', '12', 'stream']],
+    ['POST', ['incidents', '12', 'approve', 'again']],
     ['POST', ['incidents']],
-  ])('exclude %s %j', (method, path) => {
-    expect(matchRoute(method, path)).toBeNull();
+    ['GET', ['ask']],
+  ] as const)('exclude %s %j', (method, path) => {
+    expect(matchRoute(method, [...path])).toBeNull();
   });
 });
 
 describe('passing a call to the API', () => {
   afterEach(() => vi.unstubAllGlobals());
-  const request = new Request('http://dashboard.test/api/incidents');
+  const get = () => new Request('http://dashboard.test/api/incidents/5');
+
+  function upstream(response: () => Promise<Response>) {
+    const fetched = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => response());
+    vi.stubGlobal('fetch', fetched);
+    return fetched;
+  }
 
   it('returns the status and body the API answered with', async () => {
-    const fetched = vi.fn(async () => Response.json({ message: 'No such incident.' }, { status: 404 }));
-    vi.stubGlobal('fetch', fetched);
-    const response = await forward(request, ['incidents', '5']);
-    expect(fetched).toHaveBeenCalledWith('http://localhost:4100/api/incidents/5', expect.anything());
+    const fetched = upstream(async () => Response.json({ message: 'No such incident.' }, { status: 404 }));
+    const response = await forward(get(), { name: 'detail', id: 5 });
+    expect(fetched.mock.calls[0][0]).toBe('http://localhost:4100/api/incidents/5');
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ message: 'No such incident.' });
   });
 
+  it('sends the body of a POST, but not headers the browser chose', async () => {
+    const fetched = upstream(async () => Response.json({ incident_id: 5 }, { status: 202 }));
+    const request = new Request('http://dashboard.test/api/incidents/5/reject', {
+      method: 'POST',
+      headers: { authorization: 'Bearer made-up', cookie: 'a=b' },
+      body: '{"reason":"no"}',
+    });
+    await forward(request, { name: 'reject', id: 5 });
+    const [url, init] = fetched.mock.calls[0];
+    expect(url).toBe('http://localhost:4100/api/incidents/5/reject');
+    expect(init.body).toBe('{"reason":"no"}');
+    expect([...new Headers(init.headers).keys()]).toEqual(['accept', 'content-type']);
+  });
+
+  it('refuses a very large body', async () => {
+    const fetched = upstream(async () => Response.json({}));
+    const request = new Request('http://dashboard.test/api/ask', { method: 'POST', body: 'x'.repeat(10_001) });
+    expect((await forward(request, { name: 'ask' })).status).toBe(413);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
   it('says so when the API cannot be reached', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('connect refused'))));
-    const response = await forward(request, ['incidents']);
+    upstream(async () => Promise.reject(new TypeError('connect refused')));
+    const response = await forward(get(), { name: 'list' });
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ message: expect.stringMatching(/not reachable/) });
   });
