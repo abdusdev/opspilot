@@ -1,5 +1,7 @@
-import { apiUrl } from './config';
+import { signingKey } from './auth-config';
+import { apiUrl, type Env } from './config';
 import type { ApiRoute } from './routes';
+import { signApiToken, type User } from './session';
 
 const TIMEOUT_MS = 15_000;
 /** Far more than a question or a reason needs. */
@@ -11,10 +13,18 @@ function address(route: ApiRoute): string {
   return route.name === 'detail' ? `/api/incidents/${route.id}` : `/api/incidents/${route.id}/${route.name}`;
 }
 
-/** Passes a call on to the OpsPilot API. */
-export async function forward(request: Request, route: ApiRoute): Promise<Response> {
+/** Passes a call on to the OpsPilot API, saying who made it. */
+export async function forward(request: Request, route: ApiRoute, user: User, env: Env = process.env): Promise<Response> {
+  const key = signingKey(env.DASHBOARD_API_SECRET);
+  if (!key) {
+    return Response.json({ message: 'DASHBOARD_API_SECRET is not set, so the API cannot be called.' }, { status: 503 });
+  }
+
   const stream = route.name === 'stream';
-  const headers = new Headers({ accept: stream ? 'text/event-stream' : 'application/json' });
+  const headers = new Headers({
+    accept: stream ? 'text/event-stream' : 'application/json',
+    authorization: `Bearer ${await signApiToken(key, user)}`,
+  });
   const lastEvent = request.headers.get('last-event-id');
   if (stream && lastEvent) headers.set('last-event-id', lastEvent);
 
@@ -27,7 +37,7 @@ export async function forward(request: Request, route: ApiRoute): Promise<Respon
 
   let upstream: Response;
   try {
-    upstream = await fetch(`${apiUrl()}${address(route)}`, {
+    upstream = await fetch(`${apiUrl(env)}${address(route)}`, {
       method: request.method,
       headers,
       body: body || undefined,

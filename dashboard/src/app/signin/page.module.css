@@ -1,0 +1,15 @@
+.panel {
+  max-width: 28rem;
+  margin: 3rem auto;
+  padding: 2rem 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.problem {
+  padding: 0.75rem;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-radius: 4px;
+}

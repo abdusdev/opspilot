@@ -1,9 +1,10 @@
+import { jwtVerify } from 'jose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_INCIDENTS } from '../sample/incidents';
 import { INCIDENT_STATUSES, type IncidentDetail, type IncidentRecord } from '../types';
 import { apiUrl, dataSource } from './config';
 import { forward } from './forward';
-import { matchRoute } from './routes';
+import { matchRoute, type ApiRoute } from './routes';
 import { sampleApi } from './sample-api';
 
 describe('the data source setting', () => {
@@ -83,6 +84,10 @@ describe('calls the browser may make', () => {
 describe('passing a call to the API', () => {
   afterEach(() => vi.unstubAllGlobals());
   const get = () => new Request('http://dashboard.test/api/incidents/5');
+  const secret = 'only-for-these-tests-0123456789abcdef';
+  const env = { DASHBOARD_API_SECRET: secret };
+  const user = { email: 'sam@example.test', name: 'Sam' };
+  const call = (request: Request, route: ApiRoute) => forward(request, route, user, env);
 
   function upstream(response: () => Promise<Response>) {
     const fetched = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => response());
@@ -92,10 +97,25 @@ describe('passing a call to the API', () => {
 
   it('returns the status and body the API answered with', async () => {
     const fetched = upstream(async () => Response.json({ message: 'No such incident.' }, { status: 404 }));
-    const response = await forward(get(), { name: 'detail', id: 5 });
+    const response = await call(get(), { name: 'detail', id: 5 });
     expect(fetched.mock.calls[0][0]).toBe('http://localhost:4100/api/incidents/5');
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ message: 'No such incident.' });
+  });
+
+  it('says who is calling, with a token the API can check', async () => {
+    const fetched = upstream(async () => Response.json([]));
+    await call(get(), { name: 'list' });
+    const token = new Headers(fetched.mock.calls[0][1].headers).get('authorization')?.replace('Bearer ', '') ?? '';
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { audience: 'opspilot-api' });
+    expect(payload.sub).toBe('sam@example.test');
+    expect((payload.exp ?? 0) - (payload.iat ?? 0)).toBe(60);
+  });
+
+  it('calls nothing without a secret to sign with', async () => {
+    const fetched = upstream(async () => Response.json([]));
+    expect((await forward(get(), { name: 'list' }, user, { DASHBOARD_API_SECRET: 'short' })).status).toBe(503);
+    expect(fetched).not.toHaveBeenCalled();
   });
 
   it('sends the body of a POST, but not headers the browser chose', async () => {
@@ -105,23 +125,24 @@ describe('passing a call to the API', () => {
       headers: { authorization: 'Bearer made-up', cookie: 'a=b' },
       body: '{"reason":"no"}',
     });
-    await forward(request, { name: 'reject', id: 5 });
+    await call(request, { name: 'reject', id: 5 });
     const [url, init] = fetched.mock.calls[0];
     expect(url).toBe('http://localhost:4100/api/incidents/5/reject');
     expect(init.body).toBe('{"reason":"no"}');
-    expect([...new Headers(init.headers).keys()]).toEqual(['accept', 'content-type']);
+    expect([...new Headers(init.headers).keys()]).toEqual(['accept', 'authorization', 'content-type']);
+    expect(new Headers(init.headers).get('authorization')).not.toBe('Bearer made-up');
   });
 
   it('refuses a very large body', async () => {
     const fetched = upstream(async () => Response.json({}));
     const request = new Request('http://dashboard.test/api/ask', { method: 'POST', body: 'x'.repeat(10_001) });
-    expect((await forward(request, { name: 'ask' })).status).toBe(413);
+    expect((await call(request, { name: 'ask' })).status).toBe(413);
     expect(fetched).not.toHaveBeenCalled();
   });
 
   it('says so when the API cannot be reached', async () => {
     upstream(async () => Promise.reject(new TypeError('connect refused')));
-    const response = await forward(get(), { name: 'list' });
+    const response = await call(get(), { name: 'list' });
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ message: expect.stringMatching(/not reachable/) });
   });
