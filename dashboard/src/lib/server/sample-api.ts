@@ -11,8 +11,15 @@ function answer(outcome: Outcome, id: number): Response {
     : Response.json({ message: outcome.message }, { status: outcome.status });
 }
 
+async function textField(request: Request, name: string): Promise<string> {
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const value = body?.[name];
+  return typeof value === 'string' ? value : '';
+}
+
 /** Answers as the OpsPilot API would, from the sample incidents. */
 export async function sampleApi(
+  request: Request,
   route: ApiRoute,
   user: User,
   store: SampleStore = sampleStore(),
@@ -27,6 +34,8 @@ export async function sampleApi(
     }
     case 'approve':
       return answer(store.approve(route.id, user.email), route.id);
+    case 'reject':
+      return answer(store.reject(route.id, user.email, await textField(request, 'reason')), route.id);
     default:
       return Response.json({ message: 'This is not available with sample data yet.' }, { status: 501 });
   }
