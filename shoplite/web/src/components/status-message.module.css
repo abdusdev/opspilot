@@ -1,0 +1,15 @@
+.status {
+  margin-top: var(--space-6);
+  padding: var(--space-6) var(--space-5);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.status p {
+  color: var(--ink-soft);
+  max-width: 34rem;
+}
+
+.status > :last-child {
+  margin-bottom: 0;
+}
