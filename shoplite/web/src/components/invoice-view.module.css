@@ -1,0 +1,33 @@
+.sheet {
+  max-width: 44rem;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.sheet h1 {
+  margin-bottom: var(--space-1);
+  font-size: 1.5rem;
+}
+
+.shop {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.date,
+.note {
+  color: var(--ink-soft);
+}
+
+.note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

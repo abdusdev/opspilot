@@ -5,6 +5,7 @@ import { usePrivateApi } from '@/hooks/use-private-api';
 import { formatDate } from '@/lib/format';
 import type { Order } from '@/lib/types';
 import styles from './order-detail.module.css';
+import { invoiceDownloadHref } from './invoice-view';
 import { Notice } from './notice';
 import { OrderItems } from './order-items';
 import { StatusBadge } from './status-badge';
@@ -77,7 +78,19 @@ export function OrderDetail({ id }: { id: string }) {
         </Notice>
       )}
       <OrderItems items={data.items} totalCents={data.totalCents} />
-      <div className={styles.actions}>{back}</div>
+      <div className={styles.actions}>
+        {data.status === 'paid' && (
+          <>
+            <Link href={`/orders/${data.id}/invoice`} className="button">
+              View invoice
+            </Link>
+            <a className="button button-quiet" href={invoiceDownloadHref(data.id)} download>
+              Download PDF
+            </a>
+          </>
+        )}
+        {back}
+      </div>
     </>
   );
 }
