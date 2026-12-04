@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatTime } from './format';
 import { newestFirst, serviceOf, severityOf, timeOf } from './incident';
 import { parseRecord } from './parse';
-import { statusLabel, STATUS_LABELS } from './status';
+import { severityBars, statusLabel, statusStyle, STATUS_LABELS, STATUS_STYLES } from './status';
 import { INCIDENT_STATUSES } from './types';
 
 const incident = (id: number, parts: object = {}) => parseRecord({ incident_id: id, status: 'detected', ...parts })!;
@@ -37,5 +37,18 @@ describe('what a row shows', () => {
     expect(Object.keys(STATUS_LABELS)).toEqual([...INCIDENT_STATUSES]);
     expect(statusLabel('awaiting_approval')).toBe('Awaiting approval');
     expect(statusLabel('on_hold')).toBe('On hold');
+  });
+});
+
+describe('badges', () => {
+  it('tell every status apart without colour, by its shape and its words', () => {
+    const shapes = INCIDENT_STATUSES.map((status) => STATUS_STYLES[status].icon);
+    expect(new Set(shapes).size).toBe(INCIDENT_STATUSES.length);
+    expect(new Set(Object.values(STATUS_LABELS)).size).toBe(INCIDENT_STATUSES.length);
+    expect(statusStyle('on_hold').tone).toBe('idle');
+  });
+
+  it('tell severity levels apart by the number of bars', () => {
+    expect(['low', 'medium', 'high', 'strange'].map(severityBars)).toEqual([1, 2, 3, 0]);
   });
 });

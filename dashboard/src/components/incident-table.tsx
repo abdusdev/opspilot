@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatTime } from '@/lib/format';
 import { serviceOf, severityOf, timeOf } from '@/lib/incident';
-import { statusLabel, words } from '@/lib/status';
 import type { IncidentRecord } from '@/lib/types';
+import { SeverityBadge, StatusBadge } from './badges';
 import styles from './incident-table.module.css';
 
 export function IncidentTable({ incidents }: { incidents: IncidentRecord[] }) {
@@ -39,8 +39,10 @@ export function IncidentTable({ incidents }: { incidents: IncidentRecord[] }) {
                 <Link href={href}>Incident {incident.incident_id}</Link>
               </th>
               <td data-label="Service">{serviceOf(incident) ?? '—'}</td>
-              <td data-label="Status">{statusLabel(incident.status)}</td>
-              <td data-label="Severity">{severity ? words(severity) : '—'}</td>
+              <td data-label="Status">
+                <StatusBadge status={incident.status} />
+              </td>
+              <td data-label="Severity">{severity ? <SeverityBadge severity={severity} /> : '—'}</td>
               <td data-label="Time">{formatTime(timeOf(incident))}</td>
             </tr>
           );

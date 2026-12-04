@@ -1,0 +1,106 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.info {
+  background: #e1eef7;
+  color: #08456c;
+}
+
+/* The one that asks something of the reader stands out most. */
+.gate {
+  background: var(--warn-soft);
+  border-color: var(--gate);
+  color: var(--warn);
+}
+
+.gate .icon {
+  fill: var(--gate);
+}
+
+.good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.idle {
+  background: var(--idle-soft);
+  color: var(--muted);
+}
+
+.severity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.bars > span {
+  width: 4px;
+  border-radius: 1px;
+}
+
+.bars > span:nth-child(1) {
+  height: 6px;
+}
+
+.bars > span:nth-child(2) {
+  height: 10px;
+}
+
+.bars > span:nth-child(3) {
+  height: 14px;
+}
+
+.full {
+  background: currentColor;
+}
+
+.empty {
+  background: var(--line);
+}
+
+.level1 .bars {
+  color: var(--muted);
+}
+
+.level2 .bars {
+  color: #9a6200;
+}
+
+.level3 {
+  font-weight: 700;
+}
+
+.level3 .bars {
+  color: var(--bad);
+}
