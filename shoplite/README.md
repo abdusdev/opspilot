@@ -83,6 +83,9 @@ The gateway passes the signed-in user's ID, and `orders` returns only that user'
 
 `GET /health` and `GET /metrics` exist on all three services.
 
+The card is simulated: a charge above $1,000 is declined and anything else succeeds, so a decline is easy to
+reproduce by ordering a lot.
+
 `POST /checkout` takes `{ "items": [{ "productId": 1, "quantity": 2 }] }`. Prices always come from the database.
 An order is `pending`, then `paid` or `payment_failed`.
 

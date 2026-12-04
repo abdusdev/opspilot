@@ -1,9 +1,20 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
+import { ChargesController } from './charges/charges.controller';
+import { ChargesService } from './charges/charges.service';
 import { HealthController } from './health.controller';
 import { RedisModule } from './redis/redis.module';
 
 @Module({
   imports: [RedisModule],
-  controllers: [HealthController],
+  controllers: [HealthController, ChargesController],
+  providers: [
+    ChargesService,
+    {
+      // Rejects missing, malformed and unexpected fields before a handler sees them.
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
+    },
+  ],
 })
 export class AppModule {}
