@@ -54,6 +54,31 @@ const badDeployInvestigation: [delay: number, run: Due['run']][] = [
   ],
 ];
 
+/** What happens after a question is asked of the sample data. */
+const questionInvestigation: [delay: number, run: Due['run']][] = [
+  [
+    STEP_MS,
+    (incident) => {
+      incident.evidence.push({ id: 'E1', tool: 'get_latency', summary: 'Latency is the same as 30 minutes ago' });
+      addStep(incident, 'investigator', 'Comparing latency with 30 minutes ago');
+    },
+  ],
+  [
+    STEP_MS * 2,
+    (incident) => {
+      incident.evidence.push({ id: 'E2', tool: 'get_error_rate', summary: 'No errors in any service' });
+      addStep(incident, 'investigator', 'Checking error rates');
+    },
+  ],
+  [
+    STEP_MS * 3,
+    (incident) => {
+      incident.status = 'no_incident';
+      addStep(incident, 'root_cause', 'Nothing is wrong (sample data always answers so)');
+    },
+  ],
+];
+
 const NOT_FOUND: Outcome = { ok: false, status: 404, message: 'No such incident.' };
 
 function addStep(incident: IncidentDetail, agent: string, message: string): void {
@@ -103,6 +128,29 @@ export function createSampleStore(now: () => number = Date.now) {
   }
 
   return {
+    /** Starts a made-up investigation of a question. It finds nothing wrong. Returns its ID. */
+    ask(question: string): number {
+      const id = Math.max(...incidents.map((one) => one.incident_id)) + 1;
+      incidents.unshift({
+        incident_id: id,
+        status: 'investigating',
+        created_at: new Date(now()).toISOString(),
+        question,
+        signal: null,
+        ml_hint: null,
+        triage: null,
+        evidence: [],
+        root_cause: null,
+        proposal: null,
+        approval: null,
+        verification: null,
+        timeline: [{ step_id: 1, agent: 'triage', message: 'Question received' }],
+      });
+      schedule(id, ...questionInvestigation);
+      return id;
+    },
+
+    // The newest are at the front.
     list: () => incidents.map(advance),
     find,
 

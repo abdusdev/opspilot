@@ -1,0 +1,28 @@
+.form {
+  max-width: 40rem;
+}
+
+.label {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.text {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  background: var(--panel);
+  border: 1px solid #8795a5;
+  border-radius: 4px;
+  font: inherit;
+  resize: vertical;
+}
+
+.error {
+  padding: 0.5rem 0.75rem;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-radius: 4px;
+}

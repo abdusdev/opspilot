@@ -1,3 +1,4 @@
+import { cleanQuestion } from '../question';
 import { sampleStore, type Outcome, type SampleStore } from '../sample/store';
 import { sampleStream } from '../sample/stream';
 import type { IncidentDetail, IncidentRecord } from '../types';
@@ -33,13 +34,17 @@ export async function sampleApi(
       const incident = store.find(route.id);
       return incident ? Response.json(incident) : Response.json({ message: 'No such incident.' }, { status: 404 });
     }
+    case 'ask': {
+      const question = cleanQuestion(await textField(request, 'question'));
+      return question
+        ? Response.json({ incident_id: store.ask(question) }, { status: 202 })
+        : Response.json({ message: 'Type a question.' }, { status: 400 });
+    }
     case 'stream':
       return sampleStream(request, route.id, store);
     case 'approve':
       return answer(store.approve(route.id, user.email), route.id);
     case 'reject':
       return answer(store.reject(route.id, user.email, await textField(request, 'reason')), route.id);
-    default:
-      return Response.json({ message: 'This is not available with sample data yet.' }, { status: 501 });
   }
 }

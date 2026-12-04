@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APPLY_MS, createSampleStore } from './store';
+import { APPLY_MS, createSampleStore, STEP_MS } from './store';
 
 function setUp() {
   let time = Date.parse('2026-11-26T10:00:00Z');
@@ -47,5 +47,17 @@ describe('approving in the sample data', () => {
   it('does not change the original samples', () => {
     setUp().store.approve(12, 'sam@example.test');
     expect(setUp().store.find(12)?.status).toBe('awaiting_approval');
+  });
+});
+
+describe('asking the sample data', () => {
+  it('starts an investigation that finishes after a few steps', () => {
+    const { store, wait } = setUp();
+    const id = store.ask('Why is checkout slow?');
+    expect(id).toBe(15);
+    expect(store.list()[0]).toMatchObject({ incident_id: id, status: 'investigating', question: 'Why is checkout slow?' });
+    wait(STEP_MS * 3);
+    expect(store.find(id)).toMatchObject({ status: 'no_incident' });
+    expect(store.find(id)?.timeline.map((step) => step.step_id)).toEqual([1, 2, 3, 4]);
   });
 });
