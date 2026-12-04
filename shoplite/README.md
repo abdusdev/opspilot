@@ -129,3 +129,17 @@ Inside the Docker network the shop uses `toxiproxy:5433` (Postgres) and `toxipro
 `.env.example`. For debugging from your own computer they are published on `localhost:15433` and
 `localhost:16380`, and the Toxiproxy API on `localhost:8474`. Change the first two with `SHOP_DB_HOST_PORT`
 and `REDIS_HOST_PORT`.
+
+## Database
+
+One Postgres database, with tables created by the SQL files in `db/migrations/`. The `db-migrate` container
+applies any new ones each time the shop starts. Never edit a migration that has been merged; add a new file.
+
+| Table | Owned by | Holds |
+| --- | --- | --- |
+| `users` | `gateway` | people who signed in |
+| `products` | `orders` | the catalogue |
+| `orders` | `orders` | one row per checkout, with its status |
+| `order_items` | `orders` | what each order contains, at the price paid |
+
+`orders.user_id` refers to `users.id`. It is the one relationship that crosses services.
