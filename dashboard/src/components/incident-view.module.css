@@ -32,9 +32,7 @@
   }
 }
 
-.stale {
-  padding: 0.5rem 0.75rem;
-  background: var(--bad-soft);
-  color: var(--bad);
-  border-radius: 4px;
+.waiting {
+  margin: 0.75rem 0 0;
+  font-weight: 700;
 }

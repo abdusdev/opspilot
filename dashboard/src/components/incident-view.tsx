@@ -14,6 +14,7 @@ import { DetectedSection } from './detected-section';
 import { EvidenceSection } from './evidence-section';
 import { FixSection } from './fix-section';
 import { ResultSection } from './result-section';
+import { LoadError, Loading, Stale } from './states';
 import { RootCauseSection } from './root-cause-section';
 import { Timeline } from './timeline';
 import styles from './incident-view.module.css';
@@ -37,18 +38,14 @@ export function IncidentView({ id }: { id: number }) {
       </>
     );
   }
-  if (!incident && error) {
+  if (!incident) {
     return (
-      <div role="alert">
+      <>
         <h1>Incident {id}</h1>
-        <p>{error.message}</p>
-        <button type="button" className="button" onClick={reload}>
-          Try again
-        </button>
-      </div>
+        {error ? <LoadError message={error.message} onRetry={reload} /> : <Loading>Loading the incident…</Loading>}
+      </>
     );
   }
-  if (!incident) return <p role="status">Loading incident {id}…</p>;
 
   const stages = stageStates(incident);
 
@@ -65,12 +62,14 @@ export function IncidentView({ id }: { id: number }) {
             Incident {incident.incident_id}, {formatTime(timeOf(incident))}
           </span>
         </p>
+        {/* The decision is far down the page, especially on a phone. */}
+        {incident.status === 'awaiting_approval' && (
+          <p className={styles.waiting}>
+            <a href="#proposed-fix">A fix is waiting for your decision</a>
+          </p>
+        )}
       </header>
-      {error && (
-        <p className={styles.stale} role="alert">
-          This page could not be updated: {error.message}
-        </p>
-      )}
+      {error && <Stale message={error.message} />}
       <div className={styles.columns}>
         <div>
           <DetectedSection incident={incident} />

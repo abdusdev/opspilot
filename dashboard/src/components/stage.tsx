@@ -16,14 +16,20 @@ interface Props {
   state: StageState;
   /** A decision a person has to make, drawn as a diamond. */
   gate?: boolean;
+  /** So a link can lead here. */
+  id?: string;
   children: ReactNode;
 }
 
 /** One step of an incident's story. The steps hang on one line, in the order they happen. */
-export function Stage({ title, state, gate = false, children }: Props) {
+export function Stage({ title, state, gate = false, id, children }: Props) {
   const heading = useId();
   return (
-    <section className={`${styles.stage} ${styles[state]} ${gate ? styles.gate : ''}`} aria-labelledby={heading}>
+    <section
+      id={id}
+      className={`${styles.stage} ${styles[state]} ${gate ? styles.gate : ''}`}
+      aria-labelledby={heading}
+    >
       <span className={styles.node} aria-hidden="true" />
       <h2 id={heading} className={styles.title}>
         {title} <span className="visually-hidden">({SPOKEN[state]})</span>

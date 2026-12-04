@@ -1,6 +1,7 @@
 .stage {
   position: relative;
   padding: 0 0 2rem 2.25rem;
+  scroll-margin-top: 1rem;
 }
 
 /* The line from this step to the next one. */
