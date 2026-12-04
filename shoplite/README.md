@@ -99,6 +99,20 @@ The answer key is in [`contracts/scenarios.md`](../contracts/scenarios.md). Ever
 
 Still open: whether changing `DB_POOL_MAX` or `SLOW_QUERY_ENABLED` updates a running service or recreates its container.
 
+## Setting up Google sign-in
+
+Without these steps the shop runs, but nobody can sign in.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), set up the OAuth consent
+   screen, then create an **OAuth client ID** of type **Web application**.
+2. Add `http://localhost:3000/api/auth/google/callback` as an authorised redirect URI.
+3. Copy `.env.example` to `.env` in the repository root and fill in `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET` and a long random `SESSION_SECRET`. Never commit `.env`.
+4. Run `docker compose up -d` again.
+
+The session is a signed token in an `HttpOnly` cookie that lasts seven days. On a server with a domain, use an
+`https://` redirect URL so the cookie is sent only over HTTPS.
+
 ## Load testing and sign-in
 
 k6 cannot sign in with Google, so the gateway has a load-test mode:
