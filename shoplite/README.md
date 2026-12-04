@@ -86,6 +86,11 @@ The gateway passes the signed-in user's ID, and `orders` returns only that user'
 The card is simulated: a charge above $1,000 is declined and anything else succeeds, so a decline is easy to
 reproduce by ordering a lot.
 
+`payments` records each charge in Redis under its idempotency key, in one atomic command, for 24 hours. Sending
+the same key again returns the first charge instead of making another. A Redis call gives up after
+`REDIS_TIMEOUT_MS` (default 3000), and without Redis nothing is charged. If Redis stored the charge but its
+answer arrived too late, the caller sees an error, and the same key later returns that stored charge.
+
 `POST /checkout` takes `{ "items": [{ "productId": 1, "quantity": 2 }] }`. Prices always come from the database.
 An order is `pending`, then `paid` or `payment_failed`.
 
