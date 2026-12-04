@@ -104,6 +104,16 @@ code {
   cursor: not-allowed;
 }
 
+.notice {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--idle-soft);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .page {
   max-width: 68rem;
   margin: 0 auto;
