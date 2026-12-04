@@ -1,0 +1,21 @@
+.section {
+  margin-top: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 30rem) {
+  .actions > * {
+    width: 100%;
+  }
+}

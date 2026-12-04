@@ -46,6 +46,7 @@ const actions = {
   setQuantity: (productId: number, quantity: number) =>
     change((items) => setQuantity(items, productId, quantity)),
   remove: (productId: number) => change((items) => removeItem(items, productId)),
+  clear: () => write([]),
 };
 
 export function useCart() {

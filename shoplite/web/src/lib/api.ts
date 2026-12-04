@@ -3,10 +3,13 @@
 export class ApiError extends Error {
   /** 0 when no response arrived at all. */
   readonly status: number;
+  /** What the server sent back, if it was JSON. */
+  readonly body: unknown;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, body: unknown = null) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -29,6 +32,6 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(messageFrom(body, response.status), response.status);
+  if (!response.ok) throw new ApiError(messageFrom(body, response.status), response.status, body);
   return body as T;
 }
