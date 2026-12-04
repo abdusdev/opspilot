@@ -139,6 +139,11 @@ input {
   background: var(--pegboard);
 }
 
+.loading {
+  margin-top: var(--space-5);
+  color: var(--ink-soft);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

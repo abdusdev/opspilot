@@ -6,3 +6,10 @@ export interface Product {
   priceCents: number;
   imageUrl: string;
 }
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+}

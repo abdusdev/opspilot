@@ -1,0 +1,25 @@
+.notice {
+  margin-block: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  max-width: 40rem;
+}
+
+.notice > * {
+  margin: 0;
+}
+
+.success {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.error {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.warning {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
