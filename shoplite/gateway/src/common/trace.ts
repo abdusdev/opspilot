@@ -5,6 +5,9 @@ import type { NextFunction, Request, Response } from 'express';
 /** Holds the trace ID of the request being handled, so every log line can include it. */
 export const traceStore = new AsyncLocalStorage<{ traceId: string }>();
 
+/** W3C Trace Context: version-traceid-parentid-flags. */
+const TRACEPARENT = /^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$/;
+
 export function newTraceId(): string {
   return randomBytes(16).toString('hex');
 }
@@ -13,6 +16,19 @@ export function currentTraceId(): string {
   return traceStore.getStore()?.traceId ?? '';
 }
 
-export function traceMiddleware(_req: Request, _res: Response, next: NextFunction): void {
-  traceStore.run({ traceId: newTraceId() }, () => next());
+export function traceIdFrom(header: string | string[] | undefined): string | undefined {
+  const match = typeof header === 'string' ? TRACEPARENT.exec(header.trim()) : null;
+  return match && !/^0+$/.test(match[1]) ? match[1] : undefined;
+}
+
+/** The header that hands the current trace ID to the next service. */
+export function traceparent(): string | undefined {
+  const traceId = currentTraceId();
+  return traceId ? `00-${traceId}-${randomBytes(8).toString('hex')}-01` : undefined;
+}
+
+/** Keeps the caller's trace ID, or creates one when the request has none. */
+export function traceMiddleware(req: Request, _res: Response, next: NextFunction): void {
+  const traceId = traceIdFrom(req.headers.traceparent) ?? newTraceId();
+  traceStore.run({ traceId }, () => next());
 }
