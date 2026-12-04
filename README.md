@@ -59,18 +59,20 @@ opspilot/
 
 | Folder | What lives here | Owner |
 | --- | --- | --- |
-| `shoplite/` | gateway, orders, payments services (TypeScript) + k6 load script | Person C |
+| `shoplite/` | Next.js storefront (`web/`), NestJS services (`gateway/`, `orders/`, `payments/`) + k6 load script | Person C |
 | `chaos/` | fault-injection scripts and their ground-truth labels | Person B |
 | `observability/` | OpenTelemetry Collector, Prometheus, Loki, Jaeger, Grafana configs | Person C |
 | `opspilot-ai/ml/` | feature extraction, Isolation Forest, Random Forest | Person B |
 | `opspilot-ai/agents/` | LangGraph graph and the 4 agents | Person A |
 | `opspilot-ai/rag/` | runbooks and the ingestion script (pgvector) | Person A |
 | `mcp-servers/` | telemetry-mcp, knowledge-mcp, actions-mcp | Person A |
-| `opspilot-api/` | Express + TypeScript API | Person C |
-| `dashboard/` | web UI (incidents, approve/reject) | Person C |
+| `opspilot-api/` | NestJS + TypeScript API | Person C |
+| `dashboard/` | Next.js web UI (incidents, approve/reject) | Person C |
 | `evals/` | scenarios, recorded tool outputs, evaluation harness | Person B |
 | `contracts/` | shared JSON shapes, tool list, API endpoints (change only with everyone's approval) | Everyone |
 | `docs/` | design docs, diagrams, report material | Everyone |
+
+TypeScript backends use NestJS and web apps use Next.js. The AI side (`opspilot-ai/`, `mcp-servers/`) is Python.
 
 ## How we work
 
