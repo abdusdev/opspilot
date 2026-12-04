@@ -64,3 +64,12 @@ either way.
 
 The contract does not say what `POST /api/ask` takes and answers. The dashboard sends `{"question": "…"}` (at most
 500 characters) and expects `{"incident_id": 13}`, then opens that incident.
+
+## Docker
+
+```bash
+docker build -t opspilot-dashboard .
+docker run --rm -p 127.0.0.1:3001:3001 --env-file .env.local opspilot-dashboard
+```
+
+Settings are read when the container starts; nothing secret is built into the image.
