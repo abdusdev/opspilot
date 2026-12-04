@@ -7,3 +7,106 @@ The fake online shop we break on purpose. Owner: Person C.
 
 Every service exposes `POST /checkout` (gateway only), `GET /health` and `GET /metrics`,
 and writes JSON logs with `timestamp`, `level`, `service`, `message`, `trace_id`.
+
+## What ShopLite is
+
+A small online store. A shopper signs in, browses products, fills a cart, places an order and gets an invoice.
+Payment is simulated: no real money or card details are involved.
+
+## Features
+
+- Google sign-in (OAuth 2.0). The first sign-in creates the account.
+- Product list with images
+- Cart: view, add, change quantity, remove (kept in the browser)
+- Checkout with a confirmation message
+- Order status and order history
+- Invoices to view and download
+- Responsive UI
+
+## Request flow
+
+The storefront (`web/`) and the k6 script talk only to the gateway.
+
+```text
+web or k6 → gateway → orders → payments → Redis
+               │         │
+               └─────────┴──→ Postgres
+```
+
+The gateway uses Postgres for users, and `orders` uses it for products and orders.
+
+## Routes (proposed)
+
+### Storefront pages (`web/`)
+
+| Page | Shows |
+| --- | --- |
+| `/` | product list |
+| `/cart` | cart |
+| `/checkout` | order summary and confirm button |
+| `/orders` | order history |
+| `/orders/[id]` | order status and invoice |
+
+### `gateway` (public)
+
+| Method + path | Does |
+| --- | --- |
+| `GET /auth/google` | start Google sign-in |
+| `GET /auth/google/callback` | finish sign-in |
+| `GET /auth/me` | the signed-in user |
+| `POST /auth/logout` | sign out |
+| `GET /products` | product list |
+| `POST /checkout` | place and pay for an order (sign-in required) |
+| `GET /orders` | the signed-in user's orders |
+| `GET /orders/:id` | one of the user's orders |
+| `GET /orders/:id/invoice` | download its invoice |
+
+### `orders` (internal)
+
+The gateway passes the signed-in user's ID, and `orders` returns only that user's data.
+
+| Method + path | Does |
+| --- | --- |
+| `GET /products` | product list from Postgres |
+| `POST /orders` | save an order and ask `payments` to charge it |
+| `GET /orders` | a user's orders |
+| `GET /orders/:id` | one order |
+| `GET /orders/:id/invoice` | invoice for an order |
+
+### `payments` (internal)
+
+| Method + path | Does |
+| --- | --- |
+| `POST /charges` | simulated charge. The same idempotency key is never charged twice. |
+
+`GET /health` and `GET /metrics` exist on all three services.
+
+`POST /checkout` takes `{ "items": [{ "productId": 1, "quantity": 2 }] }`. Prices always come from the database.
+An order is `pending`, then `paid` or `payment_failed`.
+
+## The four faults
+
+The answer key is in [`contracts/scenarios.md`](../contracts/scenarios.md). Every fault is off by default.
+
+| Fault | How ShopLite supports it |
+| --- | --- |
+| Redis latency | `payments` reaches Redis through Toxiproxy (`REDIS_URL`). Redis calls have a timeout, and a timeout logs `Redis timeout`. |
+| Small database pool | `orders` sizes its pool from `DB_POOL_MAX`. At 2, requests queue, and the pool metrics and logs show it. |
+| Bad deploy | A `payments` `v2` image fails about 30% of requests. `v1` stays available for rollback. |
+| Slow query | With `SLOW_QUERY_ENABLED=true`, `orders` runs a deliberately slow query. |
+
+Still open: whether changing `DB_POOL_MAX` or `SLOW_QUERY_ENABLED` updates a running service or recreates its container.
+
+## Load testing and sign-in
+
+k6 cannot sign in with Google, so the gateway has a load-test mode:
+
+- `LOAD_TEST_ENABLED` is `false` by default, and the test token is then rejected.
+- When `true`, a request with `Authorization: Bearer <LOAD_TEST_TOKEN>` runs as a dedicated load-test user.
+- Load-test mode must not start with an empty or `replace-me` token. Use a long random value and keep it in `.env`.
+
+## Product images
+
+Images are files in `web/public/products/`. Postgres stores only each image's path (`image_url`).
+Storing them as Base64 in the database would make them about a third larger and add database load that has nothing
+to do with the faults we are testing.
