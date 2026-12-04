@@ -1,0 +1,23 @@
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.success {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.error {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.warning {
+  background: var(--warn-bg);
+  color: var(--warn);
+}

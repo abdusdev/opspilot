@@ -1,4 +1,4 @@
-import { BadRequestException, createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { BadRequestException, createParamDecorator, ExecutionContext, NotFoundException } from '@nestjs/common';
 import type { Request } from 'express';
 
 function header(context: ExecutionContext, name: string): string {
@@ -23,4 +23,11 @@ export const IdempotencyKey = createParamDecorator((_data: unknown, context: Exe
     throw new BadRequestException('Idempotency-Key must be 8 to 100 letters, digits, hyphens or underscores');
   }
   return value;
+});
+
+/** The :id of an order. Anything that cannot be an order number is simply not found. */
+export const OrderId = createParamDecorator((_data: unknown, context: ExecutionContext): number => {
+  const { id } = context.switchToHttp().getRequest<Request>().params;
+  if (typeof id !== 'string' || !/^[1-9]\d{0,8}$/.test(id)) throw new NotFoundException('We could not find that order.');
+  return Number(id);
 });
