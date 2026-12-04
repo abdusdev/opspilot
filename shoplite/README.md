@@ -110,6 +110,7 @@ k6 cannot sign in with Google, so the gateway has a load-test mode:
 ## Product images
 
 Images are files in `web/public/products/`. Postgres stores only each image's path (`image_url`).
+The sample pictures were drawn for this project.
 Storing them as Base64 in the database would make them about a third larger and add database load that has nothing
 to do with the faults we are testing.
 
@@ -134,6 +135,9 @@ and `REDIS_HOST_PORT`.
 
 One Postgres database, with tables created by the SQL files in `db/migrations/`. The `db-migrate` container
 applies any new ones each time the shop starts. Never edit a migration that has been merged; add a new file.
+
+It then loads the sample products from `db/products.json`. Editing that file and starting the shop again updates
+them in place; a product is matched by its `slug`.
 
 | Table | Owned by | Holds |
 | --- | --- | --- |

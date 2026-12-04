@@ -45,7 +45,7 @@ services:
       redis:
         condition: service_healthy
 
-  # Creates the tables, then exits. Run again safely at any time.
+  # Creates the tables and adds the sample products, then exits. Safe to run again.
   db-migrate:
     build: ./shoplite/db
     image: shoplite-db
