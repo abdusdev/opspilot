@@ -6,18 +6,25 @@ import { useResource } from '@/hooks/use-resource';
 import { getIncident } from '@/lib/api';
 import { formatTime } from '@/lib/format';
 import { timeOf } from '@/lib/incident';
-import { stageStates } from '@/lib/stages';
+import { isFinished, stageStates } from '@/lib/stages';
 import { titleOf } from '@/lib/summary';
+import type { IncidentDetail } from '@/lib/types';
 import { StatusBadge } from './badges';
 import { DetectedSection } from './detected-section';
 import { EvidenceSection } from './evidence-section';
 import { FixSection } from './fix-section';
 import { RootCauseSection } from './root-cause-section';
+import { Timeline } from './timeline';
 import styles from './incident-view.module.css';
+
+const REFRESH_MS = 3000;
+
+/** An open incident keeps changing, so it is fetched again; a finished one is not. */
+const refreshAfter = (incident: IncidentDetail) => (isFinished(incident.status) ? null : REFRESH_MS);
 
 export function IncidentView({ id }: { id: number }) {
   const load = useCallback((signal: AbortSignal) => getIncident(id, signal), [id]);
-  const { data: incident, error, reload } = useResource(load);
+  const { data: incident, error, reload } = useResource(load, refreshAfter);
 
   if (!incident && error?.status === 404) {
     return (
@@ -58,11 +65,19 @@ export function IncidentView({ id }: { id: number }) {
           </span>
         </p>
       </header>
-      <div className={styles.thread}>
-        <DetectedSection incident={incident} />
-        <EvidenceSection evidence={incident.evidence} state={stages.evidence} />
-        <RootCauseSection incident={incident} state={stages.cause} />
-        <FixSection incident={incident} state={stages.fix} onDecided={reload} />
+      {error && (
+        <p className={styles.stale} role="alert">
+          This page could not be updated: {error.message}
+        </p>
+      )}
+      <div className={styles.columns}>
+        <div>
+          <DetectedSection incident={incident} />
+          <EvidenceSection evidence={incident.evidence} state={stages.evidence} />
+          <RootCauseSection incident={incident} state={stages.cause} />
+          <FixSection incident={incident} state={stages.fix} onDecided={reload} />
+        </div>
+        <Timeline id={incident.incident_id} saved={incident.timeline} open={!isFinished(incident.status)} />
       </div>
     </>
   );

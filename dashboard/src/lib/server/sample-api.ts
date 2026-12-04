@@ -1,4 +1,5 @@
 import { sampleStore, type Outcome, type SampleStore } from '../sample/store';
+import { sampleStream } from '../sample/stream';
 import type { IncidentDetail, IncidentRecord } from '../types';
 import type { ApiRoute } from './routes';
 import type { User } from './session';
@@ -32,6 +33,8 @@ export async function sampleApi(
       const incident = store.find(route.id);
       return incident ? Response.json(incident) : Response.json({ message: 'No such incident.' }, { status: 404 });
     }
+    case 'stream':
+      return sampleStream(request, route.id, store);
     case 'approve':
       return answer(store.approve(route.id, user.email), route.id);
     case 'reject':

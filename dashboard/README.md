@@ -49,3 +49,13 @@ With `DASHBOARD_DATA=api`, every call the dashboard passes on carries `Authoriza
 with HS256 and `DASHBOARD_API_SECRET`, with audience `opspilot-api`, the person's email in `sub`, and a life of one
 minute. **The OpsPilot API must check it** and record `sub` as the person who approved or rejected. This is not in
 `contracts/` yet, so the team needs to agree it.
+
+## Live updates
+
+While an incident is open, its page listens to `GET /api/incidents/:id/stream` and also fetches the incident again
+every 3 seconds.
+
+The contract does not define the stream's format yet. The dashboard expects server-sent events whose `data` is one
+step as JSON, `{"step_id": 3, "agent": "investigator", "message": "Checking slow traces"}`. If the API sets the
+event's `id` to the `step_id`, a reconnecting browser can be sent only what it missed; repeated steps are dropped
+either way.

@@ -13,20 +13,32 @@ export interface Resource<T> {
 
 /**
  * Fetches with `load`, which must keep its identity between renders (use useCallback).
- * A session that has ended leads back to sign-in.
+ * With `refreshAfter`, which must too, it fetches again that long after each answer, until it
+ * returns null. A session that has ended leads back to sign-in.
  */
-export function useResource<T>(load: (signal: AbortSignal) => Promise<T>): Resource<T> {
+export function useResource<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  refreshAfter?: (data: T) => number | null,
+): Resource<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((count) => count + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Timed from the answer, not the request, so a slow API is never asked again before it replies.
+    const again = (delay: number | null | undefined) => {
+      if (delay) timer = setTimeout(reload, delay);
+    };
+
     load(controller.signal).then(
       (answer) => {
         if (controller.signal.aborted) return;
         setData(() => answer);
         setError(null);
+        again(refreshAfter?.(answer));
       },
       (failure: unknown) => {
         if (controller.signal.aborted) return;
@@ -36,11 +48,15 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>): Resou
           return;
         }
         setError(failure instanceof ApiError ? failure : new ApiError('Something went wrong. Try again.', 0));
+        // Keep trying while there is something on screen to bring up to date.
+        again(refreshAfter ? 5000 : null);
       },
     );
-    return () => controller.abort();
-  }, [load, attempt]);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [load, refreshAfter, reload, attempt]);
 
-  const reload = useCallback(() => setAttempt((count) => count + 1), []);
   return { data, error, reload };
 }
