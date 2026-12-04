@@ -94,6 +94,19 @@ answer arrived too late, the caller sees an error, and the same key later return
 `POST /checkout` takes `{ "items": [{ "productId": 1, "quantity": 2 }] }`. Prices always come from the database.
 An order is `pending`, then `paid` or `payment_failed`.
 
+Send an `Idempotency-Key` header and reuse it when retrying: the same key returns the same order and is never
+charged twice. Without one, every request is a new order.
+
+| `POST /checkout` answers | When |
+| --- | --- |
+| `201` | the order is paid |
+| `400` | the cart is empty or invalid |
+| `401` | nobody is signed in |
+| `402` | the payment was declined; the order is saved as `payment_failed` |
+| `409` | the same order is still being processed |
+| `502` | the payment could not be completed; the order is saved as `payment_failed` |
+| `503`, `504` | a service or the database is unavailable or too slow |
+
 ## The four faults
 
 The answer key is in [`contracts/scenarios.md`](../contracts/scenarios.md). Every fault is off by default.
