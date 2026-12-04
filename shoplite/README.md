@@ -118,10 +118,12 @@ to do with the faults we are testing.
 From the repository root:
 
 ```bash
-docker compose up -d          # start everything
+docker compose up -d --build  # build and start everything
 docker compose ps             # check health
 docker compose down           # stop (add -v to also delete the shop database)
 ```
+
+Open the shop at http://localhost:3000. The gateway is also on http://localhost:4000 for testing.
 
 Inside the Docker network the shop uses `toxiproxy:5433` (Postgres) and `toxiproxy:6380` (Redis), as in
 `.env.example`. For debugging from your own computer they are published on `localhost:15433` and

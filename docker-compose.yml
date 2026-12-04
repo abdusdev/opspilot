@@ -45,5 +45,79 @@ services:
       redis:
         condition: service_healthy
 
+  payments:
+    build: ./shoplite/payments
+    image: shoplite-payments
+    environment:
+      PORT: 4002
+      REDIS_URL: ${REDIS_URL:-redis://toxiproxy:6380}
+    depends_on:
+      toxiproxy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4002/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  orders:
+    build: ./shoplite/orders
+    image: shoplite-orders
+    environment:
+      PORT: 4001
+      SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
+      PAYMENTS_URL: http://payments:4002
+    depends_on:
+      toxiproxy:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  gateway:
+    build: ./shoplite/gateway
+    image: shoplite-gateway
+    environment:
+      PORT: 4000
+      ORDERS_URL: http://orders:4001
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-4000}:4000"
+    depends_on:
+      orders:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    build: ./shoplite/web
+    image: shoplite-web
+    environment:
+      GATEWAY_URL: http://gateway:4000
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
 volumes:
   shop-db-data:
