@@ -7,6 +7,54 @@ finds what broke, explains why with real evidence, and fixes it only after a hum
 
 > The AI never guesses and never acts alone.
 
+## Three layers
+
+The system has three layers. The remaining folders are shared by all of them.
+
+| Layer | What it is | Folders |
+| --- | --- | --- |
+| **ShopLite** | the shop we break | `shoplite/` |
+| **Monitoring** | collects and stores logs, metrics and traces (no AI) | `observability/` |
+| **OpsPilot** | AI, API and dashboard | `opspilot-ai/`, `mcp-servers/`, `opspilot-api/`, `dashboard/` |
+| _Shared and testing_ | agreements, documents and fault testing | `contracts/`, `docs/`, `chaos/`, `evals/` |
+
+## Folder tree
+
+Entries marked `(planned)` have not been created yet.
+
+```text
+opspilot/
+├── shoplite/                 ShopLite: the shop
+│   ├── web/                  (planned) storefront
+│   ├── gateway/              (planned) sign-in and entry point
+│   ├── orders/               (planned) products, orders, invoices
+│   ├── payments/             (planned) simulated payments
+│   └── k6/                   (planned) load script
+├── observability/            Monitoring: Collector, Prometheus, Loki, Jaeger, Grafana
+├── opspilot-ai/              OpsPilot: Python AI
+│   ├── agents/
+│   ├── ml/
+│   └── rag/
+│       └── runbooks/
+├── mcp-servers/              OpsPilot: Python tool servers
+│   ├── telemetry_mcp/        (planned)
+│   ├── knowledge_mcp/        (planned)
+│   └── actions_mcp/          (planned)
+├── opspilot-api/             OpsPilot: API
+├── dashboard/                OpsPilot: web UI
+├── contracts/                shared JSON shapes, tool list, endpoints
+├── chaos/                    fault injection scripts
+├── evals/                    evaluation
+├── docs/                     design documents and report
+├── .github/                  CI and templates
+├── docker-compose.yml        (planned)
+├── Makefile                  (planned)
+├── .env.example
+├── .gitignore
+├── CONTRIBUTING.md
+└── README.md
+```
+
 ## Repository layout
 
 | Folder | What lives here | Owner |
