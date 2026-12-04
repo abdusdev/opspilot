@@ -1,0 +1,114 @@
+/*
+ * ShopLite look: desk gear hung on a hardware-shop pegboard, priced with yellow tags.
+ * The pegboard and price tag are the only decoration. Everything else stays quiet.
+ */
+:root {
+  --ink: #14213d;
+  --ink-soft: #4a5670;
+  --paper: #ffffff;
+  --pegboard: #e8ecf2;
+  --peg-hole: #c2cad8;
+  --line: #d8dde6;
+  --blue: #2447f9;
+  --blue-dark: #1b35c4;
+  --tag: #ffc93c;
+  --ok: #17683f;
+  --ok-bg: #e3f4ea;
+  --bad: #a8221b;
+  --bad-bg: #fdeceb;
+  --warn: #7a5200;
+  --warn-bg: #fff3d1;
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-body: 'Public Sans Variable', system-ui, sans-serif;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  margin: 0 0 var(--space-3);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.page {
+  width: min(70rem, 100% - 2rem);
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-7);
+}
+
+.lead {
+  color: var(--ink-soft);
+  max-width: 34rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
