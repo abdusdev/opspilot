@@ -1,0 +1,12 @@
+.component {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.cited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
