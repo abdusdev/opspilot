@@ -39,19 +39,19 @@ jobs:
           fi
 
   node:
-    name: TypeScript lint and tests
+    name: TypeScript lint, build and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Test every package that has a package.json
+          node-version: "22"
+      - name: Lint, build and test every package that has a package.json
         run: |
           found=0
           for pkg in $(git ls-files '*package.json' | grep -v node_modules); do
             dir=$(dirname "$pkg"); found=1
             echo "== $dir =="
-            (cd "$dir" && npm ci && npm run lint --if-present && npm test --if-present)
+            (cd "$dir" && npm ci && npm run lint --if-present && npm run build --if-present && npm test --if-present)
           done
           [ "$found" = 1 ] || echo "No Node packages yet."
