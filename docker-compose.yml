@@ -60,6 +60,7 @@ services:
     image: shoplite-payments
     environment:
       PORT: 4002
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       REDIS_URL: ${REDIS_URL:-redis://toxiproxy:6380}
       REDIS_TIMEOUT_MS: ${REDIS_TIMEOUT_MS:-3000}
     depends_on:
@@ -78,6 +79,7 @@ services:
     image: shoplite-orders
     environment:
       PORT: 4001
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
       PAYMENTS_URL: http://payments:4002
     depends_on:
@@ -100,6 +102,7 @@ services:
     image: shoplite-gateway
     environment:
       PORT: 4000
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       ORDERS_URL: http://orders:4001
       SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
       # Sign-in settings come from .env (see .env.example). Without them nobody can sign in.

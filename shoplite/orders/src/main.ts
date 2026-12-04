@@ -1,3 +1,5 @@
+// Must be first: tracing changes libraries as they are loaded.
+import './tracing';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
