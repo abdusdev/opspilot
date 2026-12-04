@@ -1,0 +1,13 @@
+.wrap {
+  margin-top: auto;
+}
+
+.wrap button {
+  width: 100%;
+}
+
+.inCart {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
