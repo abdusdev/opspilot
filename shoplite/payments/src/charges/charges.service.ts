@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   Inject,
   Injectable,
+  InternalServerErrorException,
   Logger,
   ServiceUnavailableException,
   UnprocessableEntityException,
@@ -9,6 +10,7 @@ import {
 import type Redis from 'ioredis';
 import { timedRedis } from '../redis/redis-metrics';
 import { REDIS, redisTimeoutMs } from '../redis/redis.module';
+import { Release, RELEASE } from '../release';
 import type { ChargeDto } from './charge.dto';
 
 /** The simulated card declines anything above this. No real money or card is ever involved. */
@@ -40,9 +42,13 @@ function decide({ orderId, amountCents }: ChargeDto): Charge {
 export class ChargesService {
   private readonly logger = new Logger('Charges');
 
-  constructor(@Inject(REDIS) private readonly redis: Redis) {}
+  constructor(
+    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(RELEASE) private readonly release: Release,
+  ) {}
 
   async charge(request: ChargeDto): Promise<Charge> {
+    this.failIfBadRelease(request.orderId);
     const charge = decide(request);
     const earlier = await this.record(request.idempotencyKey, charge);
 
@@ -55,6 +61,14 @@ export class ChargesService {
     }
     this.logger.log(`Charge ${earlier.chargeId} for order ${earlier.orderId} requested again, not charged twice`);
     return earlier;
+  }
+
+  /** The bug in the bad release. It fails before anything is recorded, so nothing is charged. */
+  private failIfBadRelease(orderId: number): void {
+    const { version, failureRate, random } = this.release;
+    if (random() >= failureRate) return;
+    this.logger.error(`Charge failed in payments ${version}: unreadable card processor response for order ${orderId}`);
+    throw new InternalServerErrorException('The charge could not be completed.');
   }
 
   /**

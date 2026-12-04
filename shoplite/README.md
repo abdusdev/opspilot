@@ -113,14 +113,30 @@ charged twice. Without one, every request is a new order.
 
 The answer key is in [`contracts/scenarios.md`](../contracts/scenarios.md). Every fault is off by default.
 
-| Fault | How ShopLite supports it |
-| --- | --- |
-| Redis latency | `payments` reaches Redis through Toxiproxy (`REDIS_URL`). Redis calls have a timeout, and a timeout logs `Redis timeout`. |
-| Small database pool | `orders` sizes its pool from `DB_POOL_MAX`. At 2, requests queue, and the pool metrics and logs show it. |
-| Bad deploy | A `payments` `v2` image fails about 30% of requests. `v1` stays available for rollback. |
-| Slow query | With `SLOW_QUERY_ENABLED=true`, `orders` runs a deliberately slow query. |
+| Fault | Switch | What happens | Where it shows |
+| --- | --- | --- | --- |
+| Redis latency | Toxiproxy delays Redis by 5 s | charges fail after `REDIS_TIMEOUT_MS` (3 s) | `payments` logs `Redis timeout`; `redis_command_duration_seconds` |
+| Small database pool | `DB_POOL_MAX=2` on `orders` | under load, requests queue for a connection and some fail | `orders` logs `Database pool exhausted`; `db_pool_waiting` |
+| Bad deploy | `PAYMENTS_VERSION=v2` | about 30% of charges fail | `payments` logs `Charge failed in payments v2`; HTTP 500s |
+| Slow query | `SLOW_QUERY_ENABLED=true` on `orders` | checkout and order history get slower | `orders` logs `Slow query took`; the span of the query |
 
-Still open: whether changing `DB_POOL_MAX` or `SLOW_QUERY_ENABLED` updates a running service or recreates its container.
+`orders` and `payments` read these when they start, so switching one recreates the container. From the repository
+root:
+
+```bash
+DB_POOL_MAX=2 docker compose up -d --no-deps orders
+SLOW_QUERY_ENABLED=true docker compose up -d --no-deps orders
+PAYMENTS_VERSION=v2 docker compose up -d --no-deps --build payments
+
+docker compose up -d --no-deps orders payments   # everything back to normal (v1 is still there)
+```
+
+- Keep `--no-deps`. Without it, starting `orders` can also recreate `payments` and undo a bad deploy.
+- A recreated container takes every switch from your shell or `.env`, so for two faults on `orders`, set both
+  in the same command.
+- The small pool only hurts under load, such as the k6 script. A new order holds a connection for `DB_WORK_MS`
+  (150 ms, standing in for real work), so two connections cannot keep up with 20 checkouts a second.
+- The slow query takes `SLOW_QUERY_MS` (600 ms).
 
 ## Metrics
 

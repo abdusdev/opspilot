@@ -56,8 +56,12 @@ services:
         condition: service_healthy
 
   payments:
-    build: ./shoplite/payments
-    image: shoplite-payments
+    # PAYMENTS_VERSION=v2 builds and runs the deliberately bad release of the "bad deploy" fault.
+    build:
+      context: ./shoplite/payments
+      args:
+        APP_VERSION: ${PAYMENTS_VERSION:-v1}
+    image: shoplite-payments:${PAYMENTS_VERSION:-v1}
     environment:
       PORT: 4002
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
@@ -82,6 +86,11 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
       PAYMENTS_URL: http://payments:4002
+      # Fault switches, off by default. Changing one means recreating this container.
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
+      SLOW_QUERY_ENABLED: ${SLOW_QUERY_ENABLED:-false}
+      DB_WORK_MS: ${DB_WORK_MS:-150}
+      SLOW_QUERY_MS: ${SLOW_QUERY_MS:-600}
     depends_on:
       toxiproxy:
         condition: service_healthy
