@@ -1,0 +1,65 @@
+.header {
+  background: var(--ink);
+  color: #fff;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 2rem;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  min-height: 3.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: #fff;
+}
+
+.mark {
+  width: 0.8rem;
+  height: 0.8rem;
+  background: var(--gate);
+  rotate: 45deg;
+}
+
+.links {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: block;
+  padding: 0.9rem 0.75rem 0.7rem;
+  border-bottom: 3px solid transparent;
+  color: #c9d3de;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: #fff;
+}
+
+.link[aria-current='page'] {
+  border-bottom-color: var(--gate);
+  color: #fff;
+}
+
+.header :focus-visible {
+  outline-color: var(--gate);
+}
