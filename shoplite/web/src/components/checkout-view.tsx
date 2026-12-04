@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/hooks/use-api';
 import { useCart } from '@/hooks/use-cart';
 import { api, ApiError } from '@/lib/api';
@@ -11,6 +11,8 @@ import { formatPrice } from '@/lib/format';
 import type { Order, OrderItem, Product } from '@/lib/types';
 import { useAuth } from './auth-provider';
 import styles from './checkout-view.module.css';
+import { LoadError } from './load-error';
+import { Loading } from './loading';
 import { Notice } from './notice';
 import { OrderItems } from './order-items';
 import { StatusMessage } from './status-message';
@@ -28,6 +30,12 @@ export function CheckoutView() {
   const [purchase, setPurchase] = useState<Purchase>({ status: 'reviewing' });
   // Set at once, so a second click is ignored even before the button is redrawn as disabled.
   const sending = useRef(false);
+  const confirmation = useRef<HTMLHeadingElement>(null);
+
+  // The button is replaced by the confirmation, so take screen reader and keyboard users there.
+  useEffect(() => {
+    if (purchase.status === 'placed') confirmation.current?.focus();
+  }, [purchase.status]);
 
   async function placeOrder(items: OrderItem[]) {
     if (sending.current) return;
@@ -65,7 +73,9 @@ export function CheckoutView() {
     const { order } = purchase;
     return (
       <section aria-labelledby="confirmation-title" className={styles.section}>
-        <h2 id="confirmation-title">Order #{order.id} confirmed</h2>
+        <h2 id="confirmation-title" ref={confirmation} tabIndex={-1}>
+          Order #{order.id} confirmed
+        </h2>
         <Notice tone="success">
           <p>
             Your payment of {formatPrice(order.totalCents)} went through. It was simulated, so nothing was
@@ -73,7 +83,7 @@ export function CheckoutView() {
           </p>
         </Notice>
         <OrderItems items={order.items} totalCents={order.totalCents} />
-        <div className={styles.actions}>
+        <div className="actions">
           <Link href={`/orders/${order.id}`} className="button">
             View order
           </Link>
@@ -85,28 +95,10 @@ export function CheckoutView() {
     );
   }
 
-  if (!cart.ready || products.status === 'loading') {
-    return (
-      <p role="status" className="loading">
-        Loading your order
-      </p>
-    );
-  }
+  if (!cart.ready || products.status === 'loading') return <Loading>Loading your order</Loading>;
 
   if (products.status === 'error') {
-    return (
-      <StatusMessage
-        title="Your order did not load"
-        isError
-        action={
-          <button type="button" className="button" onClick={products.reload}>
-            Try again
-          </button>
-        }
-      >
-        {products.error.message}
-      </StatusMessage>
-    );
+    return <LoadError title="Your order did not load" message={products.error.message} onRetry={products.reload} />;
   }
 
   const { lines, totalCents } = cartLines(cart.items, products.data);
@@ -154,8 +146,8 @@ export function CheckoutView() {
       )}
       <OrderItems items={items} totalCents={totalCents} />
       <p className={styles.note}>Payment is simulated. No card is asked for and nothing is charged.</p>
-      <div className={styles.actions}>
-        <button type="button" className="button" onClick={() => placeOrder(items)} disabled={placing}>
+      <div className="actions">
+        <button type="button" className="button" onClick={() => placeOrder(items)} aria-disabled={placing}>
           {placing ? 'Placing your order…' : `Place order and pay ${formatPrice(totalCents)}`}
         </button>
         <Link href="/cart" className="button button-quiet">

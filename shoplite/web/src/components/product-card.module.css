@@ -10,11 +10,6 @@
   place-items: center;
   aspect-ratio: 1;
   margin-bottom: var(--space-5);
-  border-radius: var(--radius);
-  background-color: var(--pegboard);
-  background-image: radial-gradient(circle, var(--peg-hole) 2.5px, transparent 3px);
-  background-size: 24px 24px;
-  background-position: center;
 }
 
 .board img {

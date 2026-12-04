@@ -43,3 +43,15 @@
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
+
+/* Give the item names more room on narrow phones. */
+@media (max-width: 24rem) {
+  .table th,
+  .table td {
+    padding-left: var(--space-2);
+  }
+
+  .table thead th {
+    font-size: 0.8rem;
+  }
+}

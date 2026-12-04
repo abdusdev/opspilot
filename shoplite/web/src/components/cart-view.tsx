@@ -2,21 +2,26 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useApi } from '@/hooks/use-api';
 import { useCart } from '@/hooks/use-cart';
 import { CartLine, cartLines, MAX_QUANTITY } from '@/lib/cart';
 import { formatPrice } from '@/lib/format';
 import type { Product } from '@/lib/types';
 import styles from './cart-view.module.css';
+import { LoadError } from './load-error';
+import { Loading } from './loading';
 import { StatusMessage } from './status-message';
 
-function CartLineRow({ line }: { line: CartLine }) {
+function CartLineRow({ line, onRemoved }: { line: CartLine; onRemoved: (name: string) => void }) {
   const { setQuantity, remove } = useCart();
   const { product, quantity } = line;
+  const atMinimum = quantity <= 1;
+  const atMaximum = quantity >= MAX_QUANTITY;
 
   return (
     <li className={styles.line}>
-      <div className={styles.picture}>
+      <div className={`pegboard ${styles.picture}`}>
         <Image src={product.imageUrl} alt="" width={640} height={640} unoptimized />
       </div>
       <div className={styles.details}>
@@ -24,10 +29,11 @@ function CartLineRow({ line }: { line: CartLine }) {
         <p>{formatPrice(product.priceCents)} each</p>
         <div className={styles.controls}>
           <div className={styles.stepper} role="group" aria-label={`Quantity of ${product.name}`}>
+            {/* aria-disabled, not disabled, so keyboard focus is not lost at the limit. */}
             <button
               type="button"
               onClick={() => setQuantity(product.id, quantity - 1)}
-              disabled={quantity <= 1}
+              aria-disabled={atMinimum}
               aria-label="One fewer"
             >
               −
@@ -36,13 +42,20 @@ function CartLineRow({ line }: { line: CartLine }) {
             <button
               type="button"
               onClick={() => setQuantity(product.id, quantity + 1)}
-              disabled={quantity >= MAX_QUANTITY}
+              aria-disabled={atMaximum}
               aria-label="One more"
             >
               +
             </button>
           </div>
-          <button type="button" className={styles.remove} onClick={() => remove(product.id)}>
+          <button
+            type="button"
+            className={styles.remove}
+            onClick={() => {
+              remove(product.id);
+              onRemoved(product.name);
+            }}
+          >
             Remove<span className="visually-hidden"> {product.name}</span>
           </button>
         </div>
@@ -53,30 +66,37 @@ function CartLineRow({ line }: { line: CartLine }) {
 }
 
 export function CartView() {
+  const [announcement, setAnnouncement] = useState('');
+
+  // The button that was pressed is gone, so focus moves to the page heading rather than nowhere.
+  function removed(name: string) {
+    setAnnouncement(`Removed ${name} from your cart.`);
+    document.querySelector<HTMLElement>('main h1')?.focus();
+  }
+
+  return (
+    <>
+      <p role="status" className="visually-hidden">
+        {announcement}
+      </p>
+      <CartContents onRemoved={removed} />
+    </>
+  );
+}
+
+function CartContents({ onRemoved }: { onRemoved: (name: string) => void }) {
   const cart = useCart();
   const products = useApi<Product[]>('/products');
 
-  if (!cart.ready || products.status === 'loading') {
-    return (
-      <p role="status" className="loading">
-        Loading your cart
-      </p>
-    );
-  }
+  if (!cart.ready || products.status === 'loading') return <Loading>Loading your cart</Loading>;
 
   if (products.status === 'error') {
     return (
-      <StatusMessage
+      <LoadError
         title="Your cart did not load"
-        isError
-        action={
-          <button type="button" className="button" onClick={products.reload}>
-            Try again
-          </button>
-        }
-      >
-        {products.error.message} The items are still saved in this browser.
-      </StatusMessage>
+        message={`${products.error.message} The items are still saved in this browser.`}
+        onRetry={products.reload}
+      />
     );
   }
 
@@ -101,7 +121,7 @@ export function CartView() {
     <div className={styles.layout}>
       <ul className={styles.lines}>
         {lines.map((line) => (
-          <CartLineRow key={line.product.id} line={line} />
+          <CartLineRow key={line.product.id} line={line} onRemoved={onRemoved} />
         ))}
       </ul>
       <section className={styles.summary} aria-labelledby="summary-title">

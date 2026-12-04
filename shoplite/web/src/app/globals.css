@@ -80,6 +80,7 @@ a {
 img {
   display: block;
   max-width: 100%;
+  height: auto;
 }
 
 button,
@@ -125,7 +126,8 @@ input {
   background: var(--blue-dark);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -137,6 +139,52 @@ input {
 
 .button-quiet:hover {
   background: var(--pegboard);
+}
+
+/* The row of buttons under a page's content. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 30rem) {
+  .actions > * {
+    width: 100%;
+  }
+}
+
+/* The wall products hang on. Smaller pictures set a finer pattern. */
+.pegboard {
+  --peg-size: 2.5px;
+  --peg-gap: 24px;
+  border-radius: var(--radius);
+  background-color: var(--pegboard);
+  background-image: radial-gradient(circle, var(--peg-hole) var(--peg-size), transparent calc(var(--peg-size) + 0.5px));
+  background-size: var(--peg-gap) var(--peg-gap);
+  background-position: center;
+}
+
+/* Keyboard users can jump past the header. It appears only when focused. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+h1[tabindex='-1']:focus {
+  outline: none;
 }
 
 .loading {

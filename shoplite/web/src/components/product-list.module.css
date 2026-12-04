@@ -4,7 +4,13 @@
   padding: 0;
   display: grid;
   gap: var(--space-6) var(--space-4);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 22rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 40rem) {
@@ -21,11 +27,6 @@
 
 .placeholder div {
   aspect-ratio: 1;
-  border-radius: var(--radius);
-  background-color: var(--pegboard);
-  background-image: radial-gradient(circle, var(--peg-hole) 2.5px, transparent 3px);
-  background-size: 24px 24px;
-  background-position: center;
 }
 
 .placeholder span {

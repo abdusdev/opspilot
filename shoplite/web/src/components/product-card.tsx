@@ -7,7 +7,7 @@ import styles from './product-card.module.css';
 export function ProductCard({ product }: { product: Product }) {
   return (
     <li className={styles.product}>
-      <div className={styles.board}>
+      <div className={`pegboard ${styles.board}`}>
         {/* The name below describes the picture. */}
         <Image src={product.imageUrl} alt="" width={640} height={640} unoptimized />
         <p className={styles.price}>{formatPrice(product.priceCents)}</p>
