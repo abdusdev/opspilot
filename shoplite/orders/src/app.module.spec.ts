@@ -28,4 +28,13 @@ describe('orders', () => {
     expect(response.body).toEqual({ status: 'error', checks: { database: 'down' } });
     await app.close();
   });
+
+  it('reports the connection pool on GET /metrics', async () => {
+    const app = await start(async () => ({ rows: [] }));
+    const { text } = await request(app.getHttpServer()).get('/metrics').expect(200);
+    for (const name of ['db_pool_in_use', 'db_pool_max', 'db_pool_waiting']) {
+      expect(text).toContain(`# TYPE ${name} gauge`);
+    }
+    await app.close();
+  });
 });
