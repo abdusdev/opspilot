@@ -11,6 +11,7 @@ import { titleOf } from '@/lib/summary';
 import { StatusBadge } from './badges';
 import { DetectedSection } from './detected-section';
 import { EvidenceSection } from './evidence-section';
+import { FixSection } from './fix-section';
 import { RootCauseSection } from './root-cause-section';
 import styles from './incident-view.module.css';
 
@@ -61,6 +62,7 @@ export function IncidentView({ id }: { id: number }) {
         <DetectedSection incident={incident} />
         <EvidenceSection evidence={incident.evidence} state={stages.evidence} />
         <RootCauseSection incident={incident} state={stages.cause} />
+        <FixSection incident={incident} state={stages.fix} />
       </div>
     </>
   );
