@@ -40,6 +40,15 @@ export class OrdersRepository {
     return rows[0] ?? null;
   }
 
+  /** This user's orders, newest first. */
+  async findByUser(userId: number, limit: number): Promise<Order[]> {
+    const { rows } = await this.pool.query<Order>(
+      `${SELECT_ORDERS} WHERE o.user_id = $1 ORDER BY o.id DESC LIMIT $2`,
+      [userId, limit],
+    );
+    return rows;
+  }
+
   /** Only finds the order if it belongs to this user. */
   async findById(userId: number, orderId: number): Promise<Order | null> {
     const { rows } = await this.pool.query<Order>(`${SELECT_ORDERS} WHERE o.user_id = $1 AND o.id = $2`, [

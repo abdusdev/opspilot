@@ -74,7 +74,10 @@ export function CheckoutView() {
         </Notice>
         <OrderItems items={order.items} totalCents={order.totalCents} />
         <div className={styles.actions}>
-          <Link href="/" className="button">
+          <Link href={`/orders/${order.id}`} className="button">
+            View order
+          </Link>
+          <Link href="/" className="button button-quiet">
             Keep shopping
           </Link>
         </div>
@@ -139,9 +142,13 @@ export function CheckoutView() {
             <strong>{purchase.message}</strong>
           </p>
           <p>
-            {purchase.order
-              ? `Order #${purchase.order.id} was saved as not paid. Your cart is unchanged.`
-              : 'Your cart is unchanged.'}
+            {purchase.order && (
+              <>
+                <Link href={`/orders/${purchase.order.id}`}>Order #{purchase.order.id}</Link> was saved as not
+                paid.{' '}
+              </>
+            )}
+            Your cart is unchanged.
           </p>
         </Notice>
       )}

@@ -1,12 +1,22 @@
-import { Body, Controller, HttpException, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, Post } from '@nestjs/common';
 import { CreateOrderDto } from './create-order.dto';
 import type { Order } from './order';
 import { OrdersService, PAYMENT_UNAVAILABLE } from './orders.service';
-import { IdempotencyKey, UserId } from './request-context';
+import { IdempotencyKey, OrderId, UserId } from './request-context';
 
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
+
+  @Get()
+  history(@UserId() userId: number): Promise<Order[]> {
+    return this.orders.history(userId);
+  }
+
+  @Get(':id')
+  findOne(@UserId() userId: number, @OrderId() orderId: number): Promise<Order> {
+    return this.orders.findOne(userId, orderId);
+  }
 
   /**
    * 201 when the order is paid. Otherwise the order is still saved, and the answer carries it:

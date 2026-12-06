@@ -4,10 +4,11 @@ import { CheckoutController } from './checkout/checkout.controller';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health.controller';
 import { OrdersClientModule } from './orders-client/orders-client.module';
+import { OrdersController } from './orders/orders.controller';
 import { ProductsController } from './products/products.controller';
 
 @Module({
   imports: [DatabaseModule, AuthModule, OrdersClientModule],
-  controllers: [HealthController, ProductsController, CheckoutController],
+  controllers: [HealthController, ProductsController, CheckoutController, OrdersController],
 })
 export class AppModule {}

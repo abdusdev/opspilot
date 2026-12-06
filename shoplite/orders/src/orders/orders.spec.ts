@@ -25,6 +25,13 @@ class MemoryRepository {
     return [...this.saved.values()].find((o) => o.userId === userId && o.key === key) ?? null;
   }
 
+  async findByUser(userId: number, limit: number) {
+    return [...this.saved.values()]
+      .filter((order) => order.userId === userId)
+      .reverse()
+      .slice(0, limit);
+  }
+
   async findById(userId: number, id: number) {
     const order = this.saved.get(id);
     return order?.userId === userId ? { ...order } : null;
@@ -115,6 +122,26 @@ describe('POST /orders', () => {
     expect(JSON.stringify(response.body.message)).toContain(message);
     expect(repository.saved.size).toBe(0);
     expect(charge).not.toHaveBeenCalled();
+  });
+
+  const get = (path: string, userId = '5') => request(app.getHttpServer()).get(path).set('x-user-id', userId);
+
+  it("lists the user's orders, newest first", async () => {
+    await order(cart, 'history-key-1').expect(201);
+    await order(cart, 'history-key-2').expect(201);
+    const { body } = await get('/orders').expect(200);
+    expect(body.map((o: Order) => o.id)).toEqual([2, 1]);
+    await get('/orders', '6').expect(200, []);
+  });
+
+  it('shows one order to its owner only', async () => {
+    await order().expect(201);
+    const { body } = await get('/orders/1').expect(200);
+    expect(body.items).toHaveLength(2);
+    await get('/orders/1', '6').expect(404);
+    await get('/orders/2').expect(404);
+    await get('/orders/1e3').expect(404);
+    await get('/orders/99999999999').expect(404);
   });
 
   it('needs a user and an idempotency key', async () => {

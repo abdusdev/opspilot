@@ -4,6 +4,7 @@ import {
   HttpException,
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { OrderLineDto } from './create-order.dto';
@@ -12,6 +13,9 @@ import { OrdersRepository } from './orders.repository';
 import { PaymentsClient } from './payments.client';
 
 export const PAYMENT_UNAVAILABLE = 'We could not complete the payment. Try again in a moment.';
+
+/** How many orders the history shows. */
+const HISTORY_LIMIT = 50;
 
 @Injectable()
 export class OrdersService {
@@ -50,6 +54,17 @@ export class OrdersService {
     await this.database(() => this.orders.setStatus(orderId, status, failureReason));
     this.logger.log(`Order ${orderId} ${status}`);
     return { ...order, status, failureReason };
+  }
+
+  history(userId: number): Promise<Order[]> {
+    return this.database(() => this.orders.findByUser(userId, HISTORY_LIMIT));
+  }
+
+  /** Someone else's order is answered exactly like one that does not exist. */
+  async findOne(userId: number, orderId: number): Promise<Order> {
+    const order = await this.database(() => this.orders.findById(userId, orderId));
+    if (!order) throw new NotFoundException('We could not find that order.');
+    return order;
   }
 
   /** Takes names and prices from the database, never from the request. */
