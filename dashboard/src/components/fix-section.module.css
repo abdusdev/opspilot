@@ -1,0 +1,20 @@
+.waiting,
+.settled {
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* The one thing on the page that is asking for something. */
+.waiting {
+  border: 2px solid var(--gate);
+  box-shadow: 0 0 0 4px var(--warn-soft);
+}
+
+.action {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
