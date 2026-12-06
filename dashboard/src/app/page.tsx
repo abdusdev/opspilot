@@ -1,8 +1,8 @@
-export default function HomePage() {
+export default function IncidentListPage() {
   return (
-    <main>
-      <h1>OpsPilot</h1>
-      <p>The incident dashboard.</p>
-    </main>
+    <>
+      <h1>Incidents</h1>
+      <p>No incidents to show yet.</p>
+    </>
   );
 }
