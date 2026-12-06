@@ -100,9 +100,17 @@ services:
     environment:
       PORT: 4000
       ORDERS_URL: http://orders:4001
+      SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
+      # Sign-in settings come from .env (see .env.example). Without them nobody can sign in.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-http://localhost:3000/api/auth/google/callback}
+      SESSION_SECRET: ${SESSION_SECRET:-}
     ports:
       - "127.0.0.1:${GATEWAY_HOST_PORT:-4000}:4000"
     depends_on:
+      toxiproxy:
+        condition: service_healthy
       db-migrate:
         condition: service_completed_successfully
       orders:

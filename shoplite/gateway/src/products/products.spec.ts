@@ -4,6 +4,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../app.module';
+import { DB_POOL } from '../database/database.module';
 
 describe('GET /products', () => {
   let app: INestApplication | undefined;
@@ -17,7 +18,10 @@ describe('GET /products', () => {
     if (handler) orders = server;
     else await new Promise((resolve) => server.close(resolve));
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DB_POOL)
+      .useValue({ end: async () => undefined })
+      .compile();
     app = moduleRef.createNestApplication({ logger: false });
     await app.init();
     return app.getHttpServer();
