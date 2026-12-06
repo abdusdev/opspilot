@@ -16,6 +16,16 @@ describe('GET /orders', () => {
   beforeAll(async () => {
     orders = createServer((req, res) => {
       received.push({ url: req.url, userId: req.headers['x-user-id'] });
+      if (req.url === '/orders/7/invoice') {
+        res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="i.pdf"' });
+        res.end('%PDF-test');
+        return;
+      }
+      if (req.url === '/orders/8/invoice') {
+        res.writeHead(409, { 'content-type': 'application/json' });
+        res.end('{"message":"Not paid."}');
+        return;
+      }
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end('[]');
     });
@@ -54,6 +64,21 @@ describe('GET /orders', () => {
       { url: '/orders', userId: '5' },
       { url: '/orders/12', userId: '5' },
     ]);
+  });
+
+  it('passes an invoice through, with its file name', async () => {
+    const response = await request(app.getHttpServer()).get('/orders/7/invoice').set('Cookie', session).expect(200);
+    expect(response.headers['content-type']).toBe('application/pdf');
+    expect(response.headers['content-disposition']).toBe('attachment; filename="i.pdf"');
+    expect(Buffer.from(response.body).toString()).toBe('%PDF-test');
+    expect(received[0].userId).toBe('5');
+  });
+
+  it("passes on why there is no invoice", async () => {
+    await request(app.getHttpServer())
+      .get('/orders/8/invoice')
+      .set('Cookie', session)
+      .expect(409, { message: 'Not paid.' });
   });
 
   it('does not pass an odd order number on', async () => {

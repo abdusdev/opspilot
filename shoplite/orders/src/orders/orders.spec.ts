@@ -144,6 +144,28 @@ describe('POST /orders', () => {
     await get('/orders/99999999999').expect(404);
   });
 
+  it('gives the owner of a paid order its invoice as a PDF', async () => {
+    await order().expect(201);
+    const response = await get('/orders/1/invoice')
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(response.headers['content-type']).toBe('application/pdf');
+    expect(response.headers['content-disposition']).toBe('attachment; filename="shoplite-invoice-1.pdf"');
+    expect((response.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    await get('/orders/1/invoice', '6').expect(404);
+  });
+
+  it('has no invoice for an order that was not paid', async () => {
+    charge.mockResolvedValue({ outcome: 'declined', reason: 'No.' });
+    await order().expect(402);
+    await get('/orders/1/invoice').expect(409);
+  });
+
   it('needs a user and an idempotency key', async () => {
     await request(app.getHttpServer()).post('/orders').set('idempotency-key', 'checkout-key-1').send(cart).expect(400);
     await request(app.getHttpServer()).post('/orders').set('x-user-id', '5').send(cart).expect(400);

@@ -1,5 +1,15 @@
-import { Body, Controller, Get, HttpException, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  HttpException,
+  HttpStatus,
+  Post,
+  StreamableFile,
+} from '@nestjs/common';
 import { CreateOrderDto } from './create-order.dto';
+import { renderInvoice } from './invoice-pdf';
 import type { Order } from './order';
 import { OrdersService, PAYMENT_UNAVAILABLE } from './orders.service';
 import { IdempotencyKey, OrderId, UserId } from './request-context';
@@ -16,6 +26,16 @@ export class OrdersController {
   @Get(':id')
   findOne(@UserId() userId: number, @OrderId() orderId: number): Promise<Order> {
     return this.orders.findOne(userId, orderId);
+  }
+
+  @Get(':id/invoice')
+  async invoice(@UserId() userId: number, @OrderId() orderId: number): Promise<StreamableFile> {
+    const order = await this.orders.findOne(userId, orderId);
+    if (order.status !== 'paid') throw new ConflictException('An invoice is available once an order is paid.');
+    return new StreamableFile(await renderInvoice(order), {
+      type: 'application/pdf',
+      disposition: `attachment; filename="shoplite-invoice-${order.id}.pdf"`,
+    });
   }
 
   /**

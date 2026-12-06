@@ -47,7 +47,9 @@ The gateway uses Postgres for users, and `orders` uses it for products and order
 | `/cart` | cart |
 | `/checkout` | order summary and confirm button |
 | `/orders` | order history |
-| `/orders/[id]` | order status and invoice |
+| `/orders/[id]` | order status and items |
+| `/orders/[id]/invoice` | invoice, with a PDF download |
+| `/signin` | Google sign-in |
 
 ### `gateway` (public)
 
