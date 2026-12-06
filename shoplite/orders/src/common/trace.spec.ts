@@ -1,10 +1,11 @@
 import { Controller, Get, INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { trace } from '@opentelemetry/api';
 import request from 'supertest';
 import { callService, ServiceUnreachableError } from './call-service';
 import { configureApp } from './configure-app';
 import { JsonLogger } from './json-logger';
-import { traceIdFrom } from './trace';
+import { currentTraceId, traceIdFrom, traceparent, traceStore } from './trace';
 
 let paymentsUrl = '';
 let ordersUrl = '';
@@ -88,5 +89,18 @@ describe('trace ID', () => {
     await expect(callService('orders', 'http://127.0.0.1:1/x', { timeoutMs: 500 })).rejects.toBeInstanceOf(
       ServiceUnreachableError,
     );
+  });
+});
+
+describe('with OpenTelemetry running', () => {
+  const span = { traceId: '1234567890abcdef1234567890abcdef', spanId: '1234567890abcdef', traceFlags: 1 };
+
+  it('logs the trace ID of the active span and leaves the header to OpenTelemetry', () => {
+    const active = jest.spyOn(trace, 'getActiveSpan').mockReturnValue(trace.wrapSpanContext(span));
+    traceStore.run({ traceId: 'a'.repeat(32) }, () => {
+      expect(currentTraceId()).toBe(span.traceId);
+      expect(traceparent()).toBeUndefined();
+    });
+    active.mockRestore();
   });
 });
