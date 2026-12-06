@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { formatPrice } from '@/lib/format';
 import type { Product } from '@/lib/types';
+import { AddToCart } from './add-to-cart';
 import styles from './product-card.module.css';
 
 export function ProductCard({ product }: { product: Product }) {
@@ -13,6 +14,7 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <h2 className={styles.name}>{product.name}</h2>
       <p className={styles.description}>{product.description}</p>
+      <AddToCart product={product} />
     </li>
   );
 }

@@ -54,6 +54,25 @@
   border-radius: 0;
 }
 
+.badge {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--tag);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  animation: bump 300ms ease-out;
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
 .who {
   max-width: 12rem;
   overflow: hidden;
