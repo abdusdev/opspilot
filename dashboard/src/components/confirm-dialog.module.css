@@ -1,0 +1,31 @@
+.dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(22 32 43 / 0.55);
+}
+
+.title {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  padding: 0.5rem 0.75rem;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-radius: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}

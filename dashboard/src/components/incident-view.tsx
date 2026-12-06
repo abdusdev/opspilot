@@ -62,7 +62,7 @@ export function IncidentView({ id }: { id: number }) {
         <DetectedSection incident={incident} />
         <EvidenceSection evidence={incident.evidence} state={stages.evidence} />
         <RootCauseSection incident={incident} state={stages.cause} />
-        <FixSection incident={incident} state={stages.fix} />
+        <FixSection incident={incident} state={stages.fix} onDecided={reload} />
       </div>
     </>
   );

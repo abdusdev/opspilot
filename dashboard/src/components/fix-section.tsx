@@ -1,11 +1,18 @@
 import { actionPhrase, approvalText } from '@/lib/proposal';
+import { Decision } from './decision';
 import { words } from '@/lib/status';
 import type { IncidentDetail } from '@/lib/types';
 import styles from './fix-section.module.css';
 import { Stage, type StageState } from './stage';
 
 /** What would be changed. Nothing happens until a person approves it. */
-export function FixSection({ incident, state }: { incident: IncidentDetail; state: StageState }) {
+interface Props {
+  incident: IncidentDetail;
+  state: StageState;
+  onDecided: () => void;
+}
+
+export function FixSection({ incident, state, onDecided }: Props) {
   const { proposal, approval, status } = incident;
 
   if (!proposal) {
@@ -39,6 +46,9 @@ export function FixSection({ incident, state }: { incident: IncidentDetail; stat
           <dt>Approval</dt>
           <dd>{approvalText(approval, status)}</dd>
         </dl>
+        {waiting && (!approval || approval.status === 'pending') && (
+          <Decision id={incident.incident_id} proposal={proposal} onDecided={onDecided} />
+        )}
       </div>
     </Stage>
   );

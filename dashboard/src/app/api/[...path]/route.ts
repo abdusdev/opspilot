@@ -25,7 +25,7 @@ async function handle(request: Request, context: Context): Promise<Response> {
   const route = matchRoute(method, path);
   if (!route) return refuse(404, 'Not found');
 
-  return dataSource() === 'sample' ? sampleApi(route) : forward(request, route, user);
+  return dataSource() === 'sample' ? sampleApi(route, user) : forward(request, route, user);
 }
 
 export const GET = handle;
