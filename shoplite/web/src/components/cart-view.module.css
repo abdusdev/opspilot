@@ -28,11 +28,8 @@
 }
 
 .picture {
-  border-radius: var(--radius);
-  background-color: var(--pegboard);
-  background-image: radial-gradient(circle, var(--peg-hole) 1.5px, transparent 2px);
-  background-size: 16px 16px;
-  background-position: center;
+  --peg-size: 1.5px;
+  --peg-gap: 16px;
 }
 
 .picture img {
@@ -76,11 +73,11 @@
   cursor: pointer;
 }
 
-.stepper button:hover:not(:disabled) {
+.stepper button:hover:not([aria-disabled='true']) {
   background: var(--pegboard);
 }
 
-.stepper button:disabled {
+.stepper button[aria-disabled='true'] {
   opacity: 0.35;
   cursor: not-allowed;
 }
@@ -132,4 +129,15 @@
   margin: var(--space-3) 0 0;
   color: var(--ink-soft);
   font-size: 0.9rem;
+}
+
+/* On the narrowest phones the line total moves under the controls. */
+@media (max-width: 24rem) {
+  .line {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
+  .lineTotal {
+    grid-column: 2;
+  }
 }

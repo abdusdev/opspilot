@@ -4,7 +4,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect } from 'react';
 import { signInHref } from '@/lib/return-to';
 import { useAuth } from './auth-provider';
-import { StatusMessage } from './status-message';
+import { LoadError } from './load-error';
+import { Loading } from './loading';
 
 /** Shows its contents to signed-in users. Everyone else is sent to sign in, then back here. */
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -19,24 +20,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (auth.status === 'signed-in') return children;
 
   if (auth.status === 'error') {
-    return (
-      <StatusMessage
-        title="We could not check your sign-in"
-        isError
-        action={
-          <button type="button" className="button" onClick={auth.refresh}>
-            Try again
-          </button>
-        }
-      >
-        {auth.message}
-      </StatusMessage>
-    );
+    return <LoadError title="We could not check your sign-in" message={auth.message} onRetry={auth.refresh} />;
   }
 
-  return (
-    <p role="status" className="loading">
-      Checking your sign-in
-    </p>
-  );
+  return <Loading>Checking your sign-in</Loading>;
 }

@@ -19,8 +19,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <AuthProvider>
+          <a className="skip-link" href="#content">
+            Skip to content
+          </a>
           <SiteHeader />
-          {children}
+          <div id="content" tabIndex={-1}>
+            {children}
+          </div>
         </AuthProvider>
       </body>
     </html>

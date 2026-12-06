@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePrivateApi } from '@/hooks/use-private-api';
 import { formatDate, formatPrice } from '@/lib/format';
 import type { Order } from '@/lib/types';
+import { LoadError } from './load-error';
+import { Loading } from './loading';
 import styles from './order-list.module.css';
 import { StatusBadge } from './status-badge';
 import { StatusMessage } from './status-message';
@@ -11,28 +13,9 @@ import { StatusMessage } from './status-message';
 export function OrderList() {
   const orders = usePrivateApi<Order[]>('/orders');
 
-  if (orders.status === 'loading') {
-    return (
-      <p role="status" className="loading">
-        Loading your orders
-      </p>
-    );
-  }
-
+  if (orders.status === 'loading') return <Loading>Loading your orders</Loading>;
   if (orders.status === 'error') {
-    return (
-      <StatusMessage
-        title="Your orders did not load"
-        isError
-        action={
-          <button type="button" className="button" onClick={orders.reload}>
-            Try again
-          </button>
-        }
-      >
-        {orders.error.message}
-      </StatusMessage>
-    );
+    return <LoadError title="Your orders did not load" message={orders.error.message} onRetry={orders.reload} />;
   }
 
   if (orders.data.length === 0) {
