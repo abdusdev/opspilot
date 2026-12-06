@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "studio-headphones",
+    "name": "Studio over-ear headphones",
+    "description": "Closed-back headphones that work wired or wireless, with a 30-hour battery.",
+    "priceCents": 5900
+  },
+  {
+    "slug": "pocket-earbuds",
+    "name": "Pocket wireless earbuds",
+    "description": "Wireless earbuds with a charging case small enough for a coin pocket.",
+    "priceCents": 3900
+  },
+  {
+    "slug": "mechanical-keyboard",
+    "name": "Compact mechanical keyboard",
+    "description": "Tactile switches, a compact layout and a detachable USB-C cable.",
+    "priceCents": 7400
+  },
+  {
+    "slug": "wireless-mouse",
+    "name": "Quiet wireless mouse",
+    "description": "Soft clicks and a receiver that stores inside the mouse.",
+    "priceCents": 2400
+  },
+  {
+    "slug": "usb-c-charger",
+    "name": "65 W USB-C charger",
+    "description": "Charges a laptop or a phone from one small plug.",
+    "priceCents": 2900
+  },
+  {
+    "slug": "braided-usb-c-cable",
+    "name": "Braided USB-C cable, 2 m",
+    "description": "A woven cable rated for 100 W, long enough to reach under the desk.",
+    "priceCents": 950
+  },
+  {
+    "slug": "full-hd-webcam",
+    "name": "Full HD webcam",
+    "description": "1080p video with a built-in microphone, on a small weighted stand.",
+    "priceCents": 4500
+  },
+  {
+    "slug": "aluminium-laptop-stand",
+    "name": "Aluminium laptop stand",
+    "description": "Raises your screen to a comfortable height and lets air under the laptop.",
+    "priceCents": 3200
+  },
+  {
+    "slug": "power-bank-10000",
+    "name": "Power bank, 10000 mAh",
+    "description": "About two phone charges, with four lights that show what is left.",
+    "priceCents": 2700
+  },
+  {
+    "slug": "led-desk-lamp",
+    "name": "LED desk lamp",
+    "description": "A jointed arm and warm light you can point exactly where you need it.",
+    "priceCents": 3600
+  },
+  {
+    "slug": "usb-c-hub",
+    "name": "7-in-1 USB-C hub",
+    "description": "Adds USB-A, HDMI and card slots to a single USB-C port.",
+    "priceCents": 4200
+  },
+  {
+    "slug": "felt-desk-mat",
+    "name": "Felt desk mat",
+    "description": "A soft surface for keyboard and mouse that rolls up when you move.",
+    "priceCents": 1900
+  }
+]
