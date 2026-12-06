@@ -17,7 +17,7 @@ export function FixSection({ incident, state, onDecided }: Props) {
 
   if (!proposal) {
     return (
-      <Stage title="Proposed fix" state={state} gate>
+      <Stage id="proposed-fix" title="Proposed fix" state={state} gate>
         <p className="muted">
           {status === 'no_incident' ? 'There is nothing to fix.' : state === 'skipped' ? 'No fix was proposed.' : 'No fix proposed yet.'}
         </p>
@@ -27,7 +27,7 @@ export function FixSection({ incident, state, onDecided }: Props) {
 
   const waiting = status === 'awaiting_approval';
   return (
-    <Stage title="Proposed fix" state={state} gate>
+    <Stage id="proposed-fix" title="Proposed fix" state={state} gate>
       <div className={waiting ? styles.waiting : styles.settled}>
         <p className={styles.action}>{actionPhrase(proposal)}</p>
         <dl className="facts">
