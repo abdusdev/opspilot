@@ -27,3 +27,25 @@ incident status.
 
 Copy `.env.example` to `.env.local` to change them. They are read while the dashboard runs, not when it is built.
 The browser only talks to the dashboard, which passes the calls it needs to the API. `/internal` is never passed on.
+
+## Sign-in
+
+Every page and every call needs a Google sign-in, and only the email addresses in `DASHBOARD_ALLOWED_EMAILS` get in.
+Removing an address shuts that person out at their next request.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), use ShopLite's OAuth client or
+   create one of type **Web application**.
+2. Add `http://localhost:3001/auth/google/callback` as an authorised redirect URI.
+3. Copy `.env.example` to `.env.local` and fill in the Google client ID and secret, the allowed emails and a long
+   random `DASHBOARD_SESSION_SECRET`. For example:
+   `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+4. Restart the dashboard and open it at the address in `DASHBOARD_URL`.
+
+The session is a signed `HttpOnly` cookie that lasts eight hours.
+
+### How the API knows who is calling
+
+With `DASHBOARD_DATA=api`, every call the dashboard passes on carries `Authorization: Bearer <token>`: a JWT signed
+with HS256 and `DASHBOARD_API_SECRET`, with audience `opspilot-api`, the person's email in `sub`, and a life of one
+minute. **The OpsPilot API must check it** and record `sub` as the person who approved or rejected. This is not in
+`contracts/` yet, so the team needs to agree it.
