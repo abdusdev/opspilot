@@ -65,6 +65,13 @@ describe('the sample incidents', () => {
     expect((await ask({ name: 'detail', id: 999 })).status).toBe(404);
   });
 
+  it('answer a question as the API would', async () => {
+    const response = await ask({ name: 'ask' }, { question: 'Why is checkout slow?' });
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ incident_id: 15 });
+    expect((await ask({ name: 'ask' }, { question: '  ' })).status).toBe(400);
+  });
+
   it('answer decisions as the API would', async () => {
     expect((await ask({ name: 'reject', id: 12 }, { reason: 'Later' })).status).toBe(202);
     expect((await ask({ name: 'reject', id: 12 }, {})).status).toBe(400);

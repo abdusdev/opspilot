@@ -59,3 +59,8 @@ The contract does not define the stream's format yet. The dashboard expects serv
 step as JSON, `{"step_id": 3, "agent": "investigator", "message": "Checking slow traces"}`. If the API sets the
 event's `id` to the `step_id`, a reconnecting browser can be sent only what it missed; repeated steps are dropped
 either way.
+
+## Asking a question
+
+The contract does not say what `POST /api/ask` takes and answers. The dashboard sends `{"question": "…"}` (at most
+500 characters) and expects `{"incident_id": 13}`, then opens that incident.
