@@ -6,18 +6,22 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { LoadTestUser } from './load-test';
 import { SessionService } from './session.service';
 
 export type SignedInRequest = Request & { userId?: number };
 
-/** Lets only signed-in users through. */
+/** Lets only signed-in users through, and the load test while load-test mode is on. */
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(private readonly sessions: SessionService) {}
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly loadTest: LoadTestUser,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<SignedInRequest>();
-    const userId = this.sessions.userId(request);
+    const userId = this.sessions.userId(request) ?? (await this.loadTest.userId(request));
     if (!userId) throw new UnauthorizedException('Sign in to continue.');
     request.userId = userId;
     return true;

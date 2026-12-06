@@ -119,6 +119,9 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-http://localhost:3000/api/auth/google/callback}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      # Lets a load test sign in with a token. Off by default; see shoplite/README.md.
+      LOAD_TEST_ENABLED: ${LOAD_TEST_ENABLED:-false}
+      LOAD_TEST_TOKEN: ${LOAD_TEST_TOKEN:-}
     ports:
       - "127.0.0.1:${GATEWAY_HOST_PORT:-4000}:4000"
     depends_on:
@@ -153,6 +156,20 @@ services:
       retries: 20
       start_period: 5s
     restart: unless-stopped
+
+  # The load script. `docker compose up` does not start it: use `docker compose run --rm k6`.
+  # It has no depends_on on purpose, because that could recreate a service and switch a fault off.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: ["load"]
+    command: ["run", "/scripts/checkout.js"]
+    environment:
+      GATEWAY_URL: http://gateway:4000
+      LOAD_TEST_TOKEN: ${LOAD_TEST_TOKEN:-}
+      LOAD_RATE: ${LOAD_RATE:-20}
+      LOAD_DURATION: ${LOAD_DURATION:-10m}
+    volumes:
+      - ./shoplite/k6:/scripts:ro
 
 volumes:
   shop-db-data:

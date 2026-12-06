@@ -176,13 +176,24 @@ Without these steps the shop runs, but nobody can sign in.
 The session is a signed token in an `HttpOnly` cookie that lasts seven days. On a server with a domain, use an
 `https://` redirect URL so the cookie is sent only over HTTPS.
 
-## Load testing and sign-in
+## Load testing
+
+`k6/checkout.js` sends 20 checkouts a second for 10 minutes. k6 runs in its own container, so there is nothing
+to install.
+
+1. In `.env`, set `LOAD_TEST_ENABLED=true` and set `LOAD_TEST_TOKEN` to a long random value, for example the output
+   of `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+2. Start the shop: `docker compose up -d --build`.
+3. Run the load: `docker compose run --rm k6`.
+
+`LOAD_RATE` and `LOAD_DURATION` change the load: `LOAD_DURATION=2m docker compose run --rm k6`. Set
+`LOAD_TEST_ENABLED=false` again afterwards.
 
 k6 cannot sign in with Google, so the gateway has a load-test mode:
 
 - `LOAD_TEST_ENABLED` is `false` by default, and the test token is then rejected.
 - When `true`, a request with `Authorization: Bearer <LOAD_TEST_TOKEN>` runs as a dedicated load-test user.
-- Load-test mode must not start with an empty or `replace-me` token. Use a long random value and keep it in `.env`.
+- The gateway does not start in load-test mode with an empty, `replace-me` or short (under 16 characters) token.
 
 ## Product images
 
