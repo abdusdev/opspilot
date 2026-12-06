@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { addItem, CartItem, cartCount, parseCart } from '@/lib/cart';
+import { addItem, CartItem, cartCount, parseCart, removeItem, setQuantity } from '@/lib/cart';
 
 const STORAGE_KEY = 'shoplite.cart';
 const CHANGED = 'shoplite:cart';
@@ -43,6 +43,9 @@ function subscribe(onChange: () => void): () => void {
 
 const actions = {
   add: (productId: number) => change((items) => addItem(items, productId)),
+  setQuantity: (productId: number, quantity: number) =>
+    change((items) => setQuantity(items, productId, quantity)),
+  remove: (productId: number) => change((items) => removeItem(items, productId)),
 };
 
 export function useCart() {

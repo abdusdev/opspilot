@@ -4,11 +4,53 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useApi } from '@/hooks/use-api';
 import { useCart } from '@/hooks/use-cart';
-import { cartLines } from '@/lib/cart';
+import { CartLine, cartLines, MAX_QUANTITY } from '@/lib/cart';
 import { formatPrice } from '@/lib/format';
 import type { Product } from '@/lib/types';
 import styles from './cart-view.module.css';
 import { StatusMessage } from './status-message';
+
+function CartLineRow({ line }: { line: CartLine }) {
+  const { setQuantity, remove } = useCart();
+  const { product, quantity } = line;
+
+  return (
+    <li className={styles.line}>
+      <div className={styles.picture}>
+        <Image src={product.imageUrl} alt="" width={640} height={640} unoptimized />
+      </div>
+      <div className={styles.details}>
+        <h2>{product.name}</h2>
+        <p>{formatPrice(product.priceCents)} each</p>
+        <div className={styles.controls}>
+          <div className={styles.stepper} role="group" aria-label={`Quantity of ${product.name}`}>
+            <button
+              type="button"
+              onClick={() => setQuantity(product.id, quantity - 1)}
+              disabled={quantity <= 1}
+              aria-label="One fewer"
+            >
+              −
+            </button>
+            <output aria-live="polite">{quantity}</output>
+            <button
+              type="button"
+              onClick={() => setQuantity(product.id, quantity + 1)}
+              disabled={quantity >= MAX_QUANTITY}
+              aria-label="One more"
+            >
+              +
+            </button>
+          </div>
+          <button type="button" className={styles.remove} onClick={() => remove(product.id)}>
+            Remove<span className="visually-hidden"> {product.name}</span>
+          </button>
+        </div>
+      </div>
+      <p className={styles.lineTotal}>{formatPrice(line.totalCents)}</p>
+    </li>
+  );
+}
 
 export function CartView() {
   const cart = useCart();
@@ -59,17 +101,7 @@ export function CartView() {
     <div className={styles.layout}>
       <ul className={styles.lines}>
         {lines.map((line) => (
-          <li key={line.product.id} className={styles.line}>
-            <div className={styles.picture}>
-              <Image src={line.product.imageUrl} alt="" width={640} height={640} unoptimized />
-            </div>
-            <div className={styles.details}>
-              <h2>{line.product.name}</h2>
-              <p>{formatPrice(line.product.priceCents)} each</p>
-              <p>Quantity: {line.quantity}</p>
-            </div>
-            <p className={styles.lineTotal}>{formatPrice(line.totalCents)}</p>
-          </li>
+          <CartLineRow key={line.product.id} line={line} />
         ))}
       </ul>
       <section className={styles.summary} aria-labelledby="summary-title">
