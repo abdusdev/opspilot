@@ -5,7 +5,54 @@ import { SAMPLE_INCIDENTS } from './incidents';
 /** How long the made-up fix takes before it is verified. */
 export const APPLY_MS = 6000;
 
+/** The time between the made-up agents' steps while an investigation is being watched. */
+export const STEP_MS = 2000;
+
+/** A change to an incident that is due at a time. */
+interface Due {
+  at: number;
+  run: (incident: IncidentDetail) => void;
+}
+
 export type Outcome = { ok: true } | { ok: false; status: 400 | 404 | 409; message: string };
+
+/** The rest of the story of incident 13. */
+const badDeployInvestigation: [delay: number, run: Due['run']][] = [
+  [
+    STEP_MS,
+    (incident) => {
+      incident.evidence.push({ id: 'E2', tool: 'search_logs', summary: "97 x 'Charge failed in payments v2'" });
+      addStep(incident, 'investigator', 'Every error names the v2 release');
+    },
+  ],
+  [
+    STEP_MS * 2,
+    (incident) => {
+      incident.root_cause = {
+        component: 'payments release v2',
+        explanation: 'Errors began when payments v2 started and every error names that release.',
+        evidence_ids: ['E1', 'E2'],
+        confidence: 'high',
+      };
+      addStep(incident, 'root_cause', 'The new release of payments is failing');
+    },
+  ],
+  [
+    STEP_MS * 3,
+    (incident) => {
+      incident.status = 'awaiting_approval';
+      incident.proposal = {
+        action: 'rollback_service',
+        target: 'payments',
+        reason: 'Return to v1 (runbook: bad release)',
+        risk: 'medium',
+        idempotency_key: 'incident-13:rollback_service:payments',
+      };
+      incident.approval = { status: 'pending', by: null, at: null, reason: null };
+      addStep(incident, 'remediation', 'Proposing to roll payments back');
+    },
+  ],
+];
 
 const NOT_FOUND: Outcome = { ok: false, status: 404, message: 'No such incident.' };
 
@@ -19,19 +66,27 @@ function addStep(incident: IncidentDetail, agent: string, message: string): void
  */
 export function createSampleStore(now: () => number = Date.now) {
   const incidents = structuredClone(SAMPLE_INCIDENTS);
-  const approvedAt = new Map<number, number>();
+  const pending = new Map<number, Due[]>();
+
+  function schedule(id: number, ...changes: [delay: number, run: Due['run']][]): void {
+    pending.set(id, changes.map(([delay, run]) => ({ at: now() + delay, run })));
+  }
 
   /** Moves an incident on to wherever it would be by now. Nothing runs in the background. */
   function advance(incident: IncidentDetail): IncidentDetail {
-    const started = approvedAt.get(incident.incident_id);
-    if (started !== undefined && incident.status === 'executing' && now() - started >= APPLY_MS) {
-      const target = incident.proposal?.target ?? 'the service';
-      incident.status = 'resolved';
-      incident.verification = { checked_at: new Date(now()).toISOString(), summary: `${target} is back to normal` };
-      addStep(incident, 'remediation', 'Verified: the symptoms are gone');
-    }
+    const due = pending.get(incident.incident_id);
+    while (due?.[0] && due[0].at <= now()) due.shift()?.run(incident);
     return incident;
   }
+
+  function verify(incident: IncidentDetail): void {
+    const target = incident.proposal?.target ?? 'the service';
+    incident.status = 'resolved';
+    incident.verification = { checked_at: new Date(now()).toISOString(), summary: `${target} is back to normal` };
+    addStep(incident, 'remediation', 'Verified: the symptoms are gone');
+  }
+
+  const watched = new Set<number>();
 
   const find = (id: number) => {
     const incident = incidents.find((one) => one.incident_id === id);
@@ -51,13 +106,25 @@ export function createSampleStore(now: () => number = Date.now) {
     list: () => incidents.map(advance),
     find,
 
+    /** The unfinished investigation in the samples plays out once somebody watches it. */
+    watch(id: number): void {
+      const incident = find(id);
+      if (watched.has(id) || id !== 13 || incident?.status !== 'investigating') return;
+      watched.add(id);
+      schedule(id, ...badDeployInvestigation);
+    },
+
     approve(id: number, by: string): Outcome {
       const incident = awaiting(id);
       if ('ok' in incident) return incident;
       incident.status = 'executing';
       incident.approval = { status: 'approved', by, at: new Date(now()).toISOString(), reason: null };
-      approvedAt.set(id, now());
       addStep(incident, 'remediation', `Approved: ${actionPhrase(incident.proposal!).toLowerCase()}`);
+      schedule(
+        id,
+        [APPLY_MS / 2, (one) => addStep(one, 'remediation', 'Checking whether the symptoms are gone')],
+        [APPLY_MS, verify],
+      );
       return { ok: true };
     },
 

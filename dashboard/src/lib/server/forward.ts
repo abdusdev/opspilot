@@ -54,7 +54,8 @@ export async function forward(request: Request, route: ApiRoute, user: User, env
     status: upstream.status,
     headers: {
       'content-type': upstream.headers.get('content-type') ?? 'application/json',
-      'cache-control': 'no-store',
+      // no-transform stops compression, which would hold stream events back.
+      'cache-control': 'no-store, no-transform',
     },
   });
 }

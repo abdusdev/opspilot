@@ -20,6 +20,21 @@
   color: var(--muted);
 }
 
-.thread {
-  max-width: 46rem;
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.stale {
+  padding: 0.5rem 0.75rem;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-radius: 4px;
 }
