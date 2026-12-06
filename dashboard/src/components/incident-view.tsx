@@ -13,6 +13,7 @@ import { StatusBadge } from './badges';
 import { DetectedSection } from './detected-section';
 import { EvidenceSection } from './evidence-section';
 import { FixSection } from './fix-section';
+import { ResultSection } from './result-section';
 import { RootCauseSection } from './root-cause-section';
 import { Timeline } from './timeline';
 import styles from './incident-view.module.css';
@@ -76,6 +77,7 @@ export function IncidentView({ id }: { id: number }) {
           <EvidenceSection evidence={incident.evidence} state={stages.evidence} />
           <RootCauseSection incident={incident} state={stages.cause} />
           <FixSection incident={incident} state={stages.fix} onDecided={reload} />
+          <ResultSection incident={incident} state={stages.result} />
         </div>
         <Timeline id={incident.incident_id} saved={incident.timeline} open={!isFinished(incident.status)} />
       </div>
