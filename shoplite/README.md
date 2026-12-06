@@ -112,3 +112,18 @@ k6 cannot sign in with Google, so the gateway has a load-test mode:
 Images are files in `web/public/products/`. Postgres stores only each image's path (`image_url`).
 Storing them as Base64 in the database would make them about a third larger and add database load that has nothing
 to do with the faults we are testing.
+
+## Running it
+
+From the repository root:
+
+```bash
+docker compose up -d          # start everything
+docker compose ps             # check health
+docker compose down           # stop (add -v to also delete the shop database)
+```
+
+Inside the Docker network the shop uses `toxiproxy:5433` (Postgres) and `toxiproxy:6380` (Redis), as in
+`.env.example`. For debugging from your own computer they are published on `localhost:15433` and
+`localhost:16380`, and the Toxiproxy API on `localhost:8474`. Change the first two with `SHOP_DB_HOST_PORT`
+and `REDIS_HOST_PORT`.

@@ -1,0 +1,49 @@
+name: opspilot
+
+services:
+  shop-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    volumes:
+      - shop-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ShopLite reaches Postgres and Redis only through Toxiproxy, so faults can be injected.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./shoplite/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      # Published on this computer only, for debugging and chaos scripts.
+      - "127.0.0.1:8474:8474"
+      - "127.0.0.1:${SHOP_DB_HOST_PORT:-15433}:5433"
+      - "127.0.0.1:${REDIS_HOST_PORT:-16380}:6380"
+    healthcheck:
+      test: ["CMD", "/toxiproxy-cli", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      shop-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  shop-db-data:
