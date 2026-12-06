@@ -143,6 +143,10 @@ code {
   }
 }
 
+.muted {
+  color: var(--muted);
+}
+
 .page {
   max-width: 68rem;
   margin: 0 auto;

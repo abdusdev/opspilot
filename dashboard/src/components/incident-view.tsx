@@ -6,9 +6,11 @@ import { useResource } from '@/hooks/use-resource';
 import { getIncident } from '@/lib/api';
 import { formatTime } from '@/lib/format';
 import { timeOf } from '@/lib/incident';
+import { stageStates } from '@/lib/stages';
 import { titleOf } from '@/lib/summary';
 import { StatusBadge } from './badges';
 import { DetectedSection } from './detected-section';
+import { EvidenceSection } from './evidence-section';
 import styles from './incident-view.module.css';
 
 export function IncidentView({ id }: { id: number }) {
@@ -38,6 +40,8 @@ export function IncidentView({ id }: { id: number }) {
   }
   if (!incident) return <p role="status">Loading incident {id}…</p>;
 
+  const stages = stageStates(incident);
+
   return (
     <>
       <p className={styles.back}>
@@ -54,6 +58,7 @@ export function IncidentView({ id }: { id: number }) {
       </header>
       <div className={styles.thread}>
         <DetectedSection incident={incident} />
+        <EvidenceSection evidence={incident.evidence} state={stages.evidence} />
       </div>
     </>
   );
