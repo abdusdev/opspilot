@@ -114,6 +114,35 @@ code {
   text-align: center;
 }
 
+/* Name and value pairs, side by side where there is room. */
+.facts {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 34rem) {
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .facts dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
 .page {
   max-width: 68rem;
   margin: 0 auto;

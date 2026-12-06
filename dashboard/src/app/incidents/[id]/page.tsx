@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { IncidentView } from '@/components/incident-view';
 import { parseIncidentId } from '@/lib/incident-id';
 
 type Props = { params: Promise<{ id: string }> };
@@ -12,5 +13,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function IncidentPage({ params }: Props) {
   const id = parseIncidentId((await params).id);
   if (!id) notFound();
-  return <h1>Incident {id}</h1>;
+  // A new key per incident, so nothing of the previous one is shown while loading.
+  return <IncidentView key={id} id={id} />;
 }
