@@ -41,6 +41,10 @@ export function ConfirmDialog({ title, confirmLabel, busy, error, children, onCo
         event.preventDefault();
         if (!busy) onClose();
       }}
+      // Browsers close a dialog on a second Escape whatever onCancel says. Keep up with that.
+      onClose={() => {
+        if (!dialog.current?.open) onClose();
+      }}
     >
       <form onSubmit={submit}>
         <h2 id={heading} className={styles.title}>

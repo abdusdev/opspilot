@@ -45,6 +45,12 @@ export function FixSection({ incident, state, onDecided }: Props) {
           <dd>{words(proposal.risk)}</dd>
           <dt>Approval</dt>
           <dd>{approvalText(approval, status)}</dd>
+          {approval?.status === 'rejected' && (
+            <>
+              <dt>Why rejected</dt>
+              <dd>{approval.reason ?? 'No reason was recorded.'}</dd>
+            </>
+          )}
         </dl>
         {waiting && (!approval || approval.status === 'pending') && (
           <Decision id={incident.incident_id} proposal={proposal} onDecided={onDecided} />

@@ -7,6 +7,21 @@ function setUp() {
   return { store, wait: (ms: number) => (time += ms) };
 }
 
+describe('rejecting in the sample data', () => {
+  it('needs a reason, records it, and runs nothing', () => {
+    const { store, wait } = setUp();
+    expect(store.reject(12, 'sam@example.test', '  ')).toMatchObject({ ok: false, status: 400 });
+    expect(store.reject(12, 'sam@example.test', ' Not during the demo ')).toEqual({ ok: true });
+    wait(APPLY_MS);
+    expect(store.find(12)).toMatchObject({
+      status: 'rejected',
+      approval: { status: 'rejected', by: 'sam@example.test', reason: 'Not during the demo' },
+      verification: null,
+    });
+    expect(store.approve(12, 'sam@example.test')).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
 describe('approving in the sample data', () => {
   it('starts the fix, records who approved, and later verifies it', () => {
     const { store, wait } = setUp();

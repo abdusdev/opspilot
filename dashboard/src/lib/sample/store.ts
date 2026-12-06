@@ -5,7 +5,7 @@ import { SAMPLE_INCIDENTS } from './incidents';
 /** How long the made-up fix takes before it is verified. */
 export const APPLY_MS = 6000;
 
-export type Outcome = { ok: true } | { ok: false; status: 404 | 409; message: string };
+export type Outcome = { ok: true } | { ok: false; status: 400 | 404 | 409; message: string };
 
 const NOT_FOUND: Outcome = { ok: false, status: 404, message: 'No such incident.' };
 
@@ -38,20 +38,37 @@ export function createSampleStore(now: () => number = Date.now) {
     return incident && advance(incident);
   };
 
+  /** The incident a decision is about, or why it cannot be decided. */
+  function awaiting(id: number): IncidentDetail | Outcome {
+    const incident = find(id);
+    if (!incident) return NOT_FOUND;
+    return incident.status === 'awaiting_approval' && incident.proposal
+      ? incident
+      : { ok: false, status: 409, message: 'This incident is not waiting for approval.' };
+  }
+
   return {
     list: () => incidents.map(advance),
     find,
 
     approve(id: number, by: string): Outcome {
-      const incident = find(id);
-      if (!incident) return NOT_FOUND;
-      if (incident.status !== 'awaiting_approval' || !incident.proposal) {
-        return { ok: false, status: 409, message: 'This incident is not waiting for approval.' };
-      }
+      const incident = awaiting(id);
+      if ('ok' in incident) return incident;
       incident.status = 'executing';
       incident.approval = { status: 'approved', by, at: new Date(now()).toISOString(), reason: null };
       approvedAt.set(id, now());
-      addStep(incident, 'remediation', `Approved: ${actionPhrase(incident.proposal).toLowerCase()}`);
+      addStep(incident, 'remediation', `Approved: ${actionPhrase(incident.proposal!).toLowerCase()}`);
+      return { ok: true };
+    },
+
+    /** Nothing is run when a fix is rejected. */
+    reject(id: number, by: string, reason: string): Outcome {
+      if (!reason.trim()) return { ok: false, status: 400, message: 'A reason is required.' };
+      const incident = awaiting(id);
+      if ('ok' in incident) return incident;
+      incident.status = 'rejected';
+      incident.approval = { status: 'rejected', by, at: new Date(now()).toISOString(), reason: reason.trim() };
+      addStep(incident, 'remediation', 'Rejected: nothing was run');
       return { ok: true };
     },
   };

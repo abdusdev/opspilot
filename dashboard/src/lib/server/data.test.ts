@@ -43,7 +43,13 @@ describe('the sample incidents', () => {
   });
 
   const sam = { email: 'sam@example.test', name: 'Sam' };
-  const ask = (route: ApiRoute) => sampleApi(route, sam, createSampleStore());
+  const ask = (route: ApiRoute, body?: object) =>
+    sampleApi(
+      new Request('http://dashboard.test', body ? { method: 'POST', body: JSON.stringify(body) } : undefined),
+      route,
+      sam,
+      createSampleStore(),
+    );
 
   it('are listed newest first, without timelines', async () => {
     const list = (await (await ask({ name: 'list' })).json()) as (IncidentRecord & { timeline?: unknown })[];
@@ -59,7 +65,9 @@ describe('the sample incidents', () => {
     expect((await ask({ name: 'detail', id: 999 })).status).toBe(404);
   });
 
-  it('answer an approval as the API would', async () => {
+  it('answer decisions as the API would', async () => {
+    expect((await ask({ name: 'reject', id: 12 }, { reason: 'Later' })).status).toBe(202);
+    expect((await ask({ name: 'reject', id: 12 }, {})).status).toBe(400);
     expect((await ask({ name: 'approve', id: 12 })).status).toBe(202);
     expect((await ask({ name: 'approve', id: 10 })).status).toBe(409);
   });
