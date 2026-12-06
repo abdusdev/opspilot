@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../app.module';
 import { createRedis, REDIS, redisTimeoutMs } from '../redis/redis.module';
+import { readRelease, RELEASE } from '../release';
 import { CARD_LIMIT_CENTS } from './charges.service';
 
 /** Behaves like `SET key value EX seconds NX GET`. */
@@ -98,6 +99,44 @@ describe('POST /charges', () => {
     ['an unexpected field', { ...valid, card: '4242' }],
   ])('rejects %s', async (_name, body) => {
     await charge(body).expect(400);
+  });
+});
+
+describe('the bad release', () => {
+  /** Runs 200 charges against a release, with evenly spread "random" numbers. */
+  async function failures(version: string): Promise<number> {
+    let turn = 0;
+    const release = { ...readRelease({ APP_VERSION: version }), random: () => (turn++ % 100) / 100 };
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(REDIS)
+      .useValue(memoryRedis())
+      .overrideProvider(RELEASE)
+      .useValue(release)
+      .compile();
+    const app = moduleRef.createNestApplication({ logger: false });
+    await app.init();
+    let failed = 0;
+    for (let orderId = 1; orderId <= 200; orderId += 1) {
+      const body = { orderId, amountCents: 100, idempotencyKey: `order-${orderId}-abc` };
+      const { status } = await request(app.getHttpServer()).post('/charges').send(body);
+      if (status === 500) failed += 1;
+    }
+    await app.close();
+    return failed;
+  }
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is v2 only, and fails 30% of charges with an error in the log', async () => {
+    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    expect(await failures('v1')).toBe(0);
+    expect(log).not.toHaveBeenCalled();
+    expect(await failures('v2')).toBe(60);
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^Charge failed in payments v2: .* order \d+$/));
+  });
+
+  it('is off unless the image says v2', () => {
+    expect(readRelease({})).toMatchObject({ version: 'v1', failureRate: 0 });
   });
 });
 

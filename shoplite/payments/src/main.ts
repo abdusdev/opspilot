@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { configureApp } from './common/configure-app';
 import { JsonLogger } from './common/json-logger';
+import { readRelease } from './release';
 
 async function bootstrap() {
   const logger = new JsonLogger('payments');
@@ -15,7 +16,7 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT ?? 4002);
   await app.listen(port, '0.0.0.0');
-  new Logger('Bootstrap').log(`payments listening on port ${port}`);
+  new Logger('Bootstrap').log(`payments ${readRelease().version} listening on port ${port}`);
 }
 
 void bootstrap();
