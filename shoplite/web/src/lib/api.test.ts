@@ -27,6 +27,7 @@ test('uses the message the server sent', async () => {
   respondWith(503, '{"message":"Products are unavailable right now. Try again."}');
   const error = await failure();
   assert.equal(error.status, 503);
+  assert.deepEqual(error.body, { message: 'Products are unavailable right now. Try again.' });
   assert.equal(error.message, 'Products are unavailable right now. Try again.');
 });
 
