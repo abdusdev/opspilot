@@ -79,6 +79,16 @@ describe('POST /charges', () => {
     expect(redis.store.size).toBe(0);
   });
 
+  it('times Redis commands for GET /metrics', async () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    await charge(valid).expect(201);
+    redis.failure = new Error('Command timed out');
+    await charge({ ...valid, idempotencyKey: 'order-2-abc' }).expect(503);
+    const { text } = await request(app.getHttpServer()).get('/metrics').expect(200);
+    expect(text).toMatch(/redis_command_duration_seconds_count\{command="set",outcome="ok"\} \d+/);
+    expect(text).toMatch(/redis_command_duration_seconds_count\{command="set",outcome="error"\} \d+/);
+  });
+
   it.each([
     ['nothing', {}],
     ['a negative amount', { ...valid, amountCents: -1 }],

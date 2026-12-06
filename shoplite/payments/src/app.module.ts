@@ -2,12 +2,13 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { ChargesController } from './charges/charges.controller';
 import { ChargesService } from './charges/charges.service';
+import { MetricsController } from './common/metrics';
 import { HealthController } from './health.controller';
 import { RedisModule } from './redis/redis.module';
 
 @Module({
   imports: [RedisModule],
-  controllers: [HealthController, ChargesController],
+  controllers: [HealthController, MetricsController, ChargesController],
   providers: [
     ChargesService,
     {

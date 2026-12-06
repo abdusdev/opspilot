@@ -122,6 +122,21 @@ The answer key is in [`contracts/scenarios.md`](../contracts/scenarios.md). Ever
 
 Still open: whether changing `DB_POOL_MAX` or `SLOW_QUERY_ENABLED` updates a running service or recreates its container.
 
+## Metrics
+
+Each service answers `GET /metrics` in the Prometheus format, on the ports `4000` (gateway), `4001` (orders) and
+`4002` (payments). Prometheus should scrape them from inside the Docker network. Only the gateway is published
+on your computer.
+
+| Metric | Services | Shows |
+| --- | --- | --- |
+| `http_request_duration_seconds{method,route,status}` | all three | latency; its `_count` by `status` gives request and error rates |
+| `db_pool_in_use`, `db_pool_max`, `db_pool_waiting` | gateway, orders | database connections in use, allowed, and requests waiting for one |
+| `redis_command_duration_seconds{command,outcome}` | payments | Redis latency, including commands that failed |
+
+`status="499"` means the caller gave up before the answer was sent. The usual Node.js process metrics are
+included too.
+
 ## Setting up Google sign-in
 
 Without these steps the shop runs, but nobody can sign in.

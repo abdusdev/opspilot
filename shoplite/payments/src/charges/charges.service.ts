@@ -7,6 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type Redis from 'ioredis';
+import { timedRedis } from '../redis/redis-metrics';
 import { REDIS, redisTimeoutMs } from '../redis/redis.module';
 import type { ChargeDto } from './charge.dto';
 
@@ -63,13 +64,8 @@ export class ChargesService {
    */
   private async record(idempotencyKey: string, charge: Charge): Promise<Charge | null> {
     try {
-      const earlier = await this.redis.set(
-        `charge:${idempotencyKey}`,
-        JSON.stringify(charge),
-        'EX',
-        REMEMBER_SECONDS,
-        'NX',
-        'GET',
+      const earlier = await timedRedis('set', () =>
+        this.redis.set(`charge:${idempotencyKey}`, JSON.stringify(charge), 'EX', REMEMBER_SECONDS, 'NX', 'GET'),
       );
       return earlier ? (JSON.parse(earlier) as Charge) : null;
     } catch (error) {
