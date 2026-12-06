@@ -92,7 +92,17 @@ export interface Incident {
   verification: Verification | null;
 }
 
+/**
+ * What `GET /api/incidents` lists. The two extra fields are not in incident_state.json yet,
+ * so they are shown when the API sends them and never required.
+ */
+export interface IncidentRecord extends Incident {
+  created_at?: string | null;
+  /** The question that started the investigation, if a person asked one. */
+  question?: string | null;
+}
+
 /** `GET /api/incidents/:id` also returns the timeline. */
-export interface IncidentDetail extends Incident {
+export interface IncidentDetail extends IncidentRecord {
   timeline: Step[];
 }
