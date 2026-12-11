@@ -26,6 +26,9 @@ models/
 # Eval outputs
 evals/results/
 
+# Chaos labels
+chaos/labels/
+
 # OS / editors
 .DS_Store
 Thumbs.db
