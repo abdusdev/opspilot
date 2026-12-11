@@ -157,6 +157,15 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090"
+    restart: unless-stopped
+
   # The load script. `docker compose up` does not start it: use `docker compose run --rm k6`.
   # It has no depends_on on purpose, because that could recreate a service and switch a fault off.
   k6:
@@ -173,3 +182,4 @@ services:
 
 volumes:
   shop-db-data:
+  prometheus-data:
