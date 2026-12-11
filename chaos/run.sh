@@ -55,6 +55,7 @@ if [ ! -f .env ] || ! grep -Eq '^LOAD_TEST_ENABLED=true\r?$' .env; then
 fi
 
 LOAD_DURATION="${LOAD_DURATION:-10m}" docker compose run --rm k6 &
+k6_pid=$!
 
 sleep "${BEFORE_SECONDS:-180}"
 
@@ -68,7 +69,11 @@ bash "chaos/${fault}.sh" off
 trap - EXIT
 end_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-wait
+# k6 has no thresholds, so it fails only when the load itself did not run properly.
+if ! wait "$k6_pid"; then
+  echo "k6 failed, so no label was written."
+  exit 1
+fi
 
 mkdir -p chaos/labels
 printf '{\n  "run_id": "%s",\n  "fault": "%s",\n  "target_service": "%s",\n  "correct_fix": "%s",\n  "start_time": "%s",\n  "end_time": "%s"\n}\n' \
