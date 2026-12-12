@@ -1,6 +1,6 @@
 """Tools that read Prometheus: latency, errors, database pool and Redis."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .backends import Backends
 
@@ -26,7 +26,7 @@ def _ms(seconds: float | None) -> int | None:
 
 
 def _iso(at: float) -> str:
-    return datetime.fromtimestamp(at, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.fromtimestamp(at, tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _text_ms(value: int | None) -> str:

@@ -6,7 +6,6 @@ import json
 import httpx
 import pytest
 from mcp.server.fastmcp.exceptions import ToolError
-
 from telemetry_mcp.backends import Backends
 from telemetry_mcp.logs import log_query
 from telemetry_mcp.metrics import rising_since
