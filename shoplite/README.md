@@ -155,8 +155,8 @@ included too.
 
 ## Traces
 
-Set `OTEL_EXPORTER_OTLP_ENDPOINT` to a collector that accepts OTLP over HTTP, such as
-`http://otel-collector:4318`, and run `docker compose up -d` again. Empty means tracing is off.
+The services send traces to the collector in [`observability/`](../observability/README.md). To turn tracing off,
+set `OTEL_EXPORTER_OTLP_ENDPOINT` to an empty value and run `docker compose up -d` again.
 
 One checkout is one trace across `gateway`, `orders` and `payments`, with spans for the HTTP calls, the Postgres
 queries and the Redis commands. Every log line carries the same `trace_id`, so a log line leads to its trace.

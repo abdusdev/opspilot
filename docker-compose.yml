@@ -1,5 +1,14 @@
 name: opspilot
 
+# Docker writes each log line with the Compose labels, so the collector can tell this project's
+# services from every other container on the computer.
+x-collected-logs: &collected-logs
+  driver: json-file
+  options:
+    labels: com.docker.compose.project,com.docker.compose.service
+    max-size: "20m"
+    max-file: "3"
+
 services:
   shop-db:
     image: postgres:16-alpine
@@ -61,10 +70,11 @@ services:
       context: ./shoplite/payments
       args:
         APP_VERSION: ${PAYMENTS_VERSION:-v1}
+    logging: *collected-logs
     image: shoplite-payments:${PAYMENTS_VERSION:-v1}
     environment:
       PORT: 4002
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://otel-collector:4318}
       REDIS_URL: ${REDIS_URL:-redis://toxiproxy:6380}
       REDIS_TIMEOUT_MS: ${REDIS_TIMEOUT_MS:-3000}
     depends_on:
@@ -80,10 +90,11 @@ services:
 
   orders:
     build: ./shoplite/orders
+    logging: *collected-logs
     image: shoplite-orders
     environment:
       PORT: 4001
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://otel-collector:4318}
       SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
       PAYMENTS_URL: http://payments:4002
       # Fault switches, off by default. Changing one means recreating this container.
@@ -108,10 +119,11 @@ services:
 
   gateway:
     build: ./shoplite/gateway
+    logging: *collected-logs
     image: shoplite-gateway
     environment:
       PORT: 4000
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://otel-collector:4318}
       ORDERS_URL: http://orders:4001
       SHOP_DB_URL: ${SHOP_DB_URL:-postgresql://shop:shop@toxiproxy:5433/shop}
       # Sign-in settings come from .env (see .env.example). Without them nobody can sign in.
@@ -157,6 +169,7 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  # Monitoring. It only watches ShopLite: no service above depends on it.
   prometheus:
     image: prom/prometheus:v3.5.0
     volumes:
@@ -164,6 +177,35 @@ services:
       - prometheus-data:/prometheus
     ports:
       - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090"
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/jaeger:2.9.0
+    environment:
+      JAEGER_LISTEN_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${JAEGER_HOST_PORT:-16686}:16686"
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.5.3
+    command: ["-config.file=/etc/loki/local-config.yaml", "-reporting.enabled=false"]
+    ports:
+      - "127.0.0.1:${LOKI_HOST_PORT:-3100}:3100"
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.132.0
+    # Docker's log files can be read only by root.
+    user: "0"
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - otel-data:/var/lib/otelcol
+    depends_on:
+      - jaeger
+      - loki
     restart: unless-stopped
 
   # The load script. `docker compose up` does not start it: use `docker compose run --rm k6`.
@@ -183,3 +225,4 @@ services:
 volumes:
   shop-db-data:
   prometheus-data:
+  otel-data:
