@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install tools
-        run: pip install ruff pytest
+        run: pip install ruff pytest -r mcp-servers/requirements.txt
       - name: Lint
         run: ruff check .
       - name: Tests
