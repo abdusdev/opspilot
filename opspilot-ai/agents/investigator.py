@@ -1,8 +1,7 @@
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
-
 from agents.fake_tools import get_latency, get_redis_latency, get_slow_traces, search_logs
 from agents.llm import get_llm
 from agents.state import Evidence, IncidentState
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
 INVESTIGATOR_PROMPT = """You are the Investigator agent for OpsPilot, an incident-response assistant.
 A Triage agent already decided which service is affected, how severe it is, and what kind of

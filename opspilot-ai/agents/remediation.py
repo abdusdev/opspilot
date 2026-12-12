@@ -1,9 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel
-
 from agents.llm import get_llm
 from agents.state import IncidentState, Proposal
+from pydantic import BaseModel
 
 REMEDIATION_PROMPT = """You are the Remediation agent for OpsPilot, an incident-response assistant.
 A Root Cause agent already explained what is broken, using evidence gathered earlier. Propose the

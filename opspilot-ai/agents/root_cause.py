@@ -1,9 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel
-
 from agents.llm import get_llm
 from agents.state import IncidentState, RootCause
+from pydantic import BaseModel
 from rag.search import search_runbooks
 
 ROOT_CAUSE_PROMPT = """You are the Root Cause agent for OpsPilot, an incident-response assistant.

@@ -1,9 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel
-
 from agents.llm import get_llm
 from agents.state import IncidentState, Triage
+from pydantic import BaseModel
 
 TRIAGE_PROMPT = """You are the Triage agent for OpsPilot, an incident-response assistant.
 You are given one anomaly signal and a machine-learning hint about what might be wrong.

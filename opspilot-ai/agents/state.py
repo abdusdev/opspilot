@@ -1,4 +1,4 @@
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 IncidentStatus = Literal[
     "detected",
@@ -56,9 +56,9 @@ class Proposal(TypedDict):
 
 class Approval(TypedDict):
     status: str
-    by: Optional[str]
-    at: Optional[str]
-    reason: Optional[str]
+    by: str | None
+    at: str | None
+    reason: str | None
 
 
 class IncidentState(TypedDict, total=False):
@@ -71,4 +71,4 @@ class IncidentState(TypedDict, total=False):
     root_cause: RootCause
     proposal: Proposal
     approval: Approval
-    verification: Optional[dict]
+    verification: dict | None
