@@ -1,9 +1,8 @@
 """What the knowledge tools read.
 
 contracts/api_endpoints.md names the two sources. Runbook sections are in the knowledge_chunks table,
-filled by rag/ingest.py and searched by rag/search.py, which is not connected here yet. The incidents
-table, written by the API, has no agreed columns and the API is not built. So there is no database code
-here yet: the code that reads them has to implement KnowledgeStore.
+filled by rag/ingest.py; runbooks.py reads them through rag/search.py. The incidents table, written by
+the API, has no agreed columns and the API is not built, so past incidents are not connected.
 """
 
 from dataclasses import dataclass
@@ -48,7 +47,7 @@ class NotConnected:
 
     async def runbook_sections(self, query: str, k: int) -> list[RunbookSection]:
         raise StoreError(
-            "Runbook search is not connected yet: this server does not read the knowledge_chunks table."
+            "Runbook search is not connected: install opspilot-ai/requirements.txt where this server runs."
         )
 
     async def resolved_incidents(self, query: str, k: int) -> list[PastIncident]:

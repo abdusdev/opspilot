@@ -4,6 +4,7 @@ import asyncio
 import json
 
 import pytest
+from knowledge_mcp.runbooks import RunbookStore
 from knowledge_mcp.server import create_server
 from knowledge_mcp.store import NotConnected, PastIncident, RunbookSection
 from mcp.server.fastmcp.exceptions import ToolError
@@ -65,6 +66,30 @@ def test_runbook_sections_come_with_their_score_and_no_more_than_k():
     assert len(result["sections"][0]["text"]) == 2500
     assert "redis.md" in result["summary"]
     assert "\n" not in result["summary"]
+
+
+def test_rows_from_the_rag_search_become_runbook_sections():
+    asked = []
+
+    def search(query, k):
+        asked.append((query, k))
+        return [{"source": "redis-latency.md", "title": "Redis latency - Fix", "text": "Restart.", "score": 0.7}]
+
+    result = call(RunbookStore(search), "search_runbooks", {"query": "redis", "k": 3})
+    assert asked == [("redis", 3)]
+    assert result["sections"] == [
+        {"runbook": "redis-latency.md", "heading": "Redis latency - Fix", "text": "Restart.", "similarity": 0.7}
+    ]
+    with pytest.raises(ToolError, match="Past incidents are not connected"):
+        call(RunbookStore(search), "search_past_incidents", {"query": "redis", "k": 3})
+
+
+def test_a_failed_search_says_what_to_check():
+    def search(query, k):
+        raise KeyError("OPSPILOT_DB_URL")
+
+    with pytest.raises(ToolError, match="Runbook search failed.*OPSPILOT_DB_URL is set"):
+        call(RunbookStore(search), "search_runbooks", {"query": "redis", "k": 3})
 
 
 def test_only_resolved_incidents_are_returned():

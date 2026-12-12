@@ -6,7 +6,7 @@ Tool list: `contracts/mcp_tools.md`. Test each server alone with MCP Inspector b
 | Server | Address | State |
 | --- | --- | --- |
 | `telemetry_mcp/` | `http://127.0.0.1:8001/mcp` | works against the running shop |
-| `knowledge_mcp/` | `http://127.0.0.1:8002/mcp` | tools built, **not connected to any data yet** |
+| `knowledge_mcp/` | `http://127.0.0.1:8002/mcp` | runbook search works; **past incidents are not connected yet** |
 | `actions_mcp/` | `http://127.0.0.1:8003/mcp` | status works; **refuses every change** until approvals can be read |
 
 Run the tests from the repository root: `pytest`.
@@ -47,19 +47,21 @@ Every tool returns a one-line `summary`, which can be stored as evidence, plus t
 
 Read-only search over runbooks and resolved incidents.
 
+Runbook search calls `opspilot-ai/rag/search.py`, so it needs that folder's packages and the OpsPilot database
+(Postgres with pgvector), filled once with `rag/ingest.py`. `OPSPILOT_DB_URL` comes from your shell or `.env`.
+From the repository root:
+
 ```bash
+pip install -r mcp-servers/requirements.txt -r opspilot-ai/requirements.txt
+python opspilot-ai/rag/ingest.py  # again after a runbook changes
 cd mcp-servers
-python -m knowledge_mcp          # http://127.0.0.1:8002/mcp
+python -m knowledge_mcp           # http://127.0.0.1:8002/mcp
 ```
 
 `MCP_HOST` and `MCP_PORT` default to `127.0.0.1` and `8002`. Like telemetry-mcp, it has no sign-in.
 
-Started like this, both tools answer with an error that says what is missing. To connect them, write a class that
-implements `KnowledgeStore` in `knowledge_mcp/store.py` and pass it to `create_server`. It needs:
-
-- For runbooks: the `knowledge_chunks` table that `rag/ingest.py` fills. `rag/search.py` already searches it, and its
-  `source`, `title` and `score` are `runbook`, `heading` and `similarity` here.
-- For past incidents: agreed columns for the `incidents` table, which the API writes.
+`search_past_incidents` answers that it is not connected: the `incidents` table, which the API writes, has no agreed
+columns yet. To connect it, add `resolved_incidents` to the store in `knowledge_mcp/runbooks.py`.
 
 ## actions-mcp
 

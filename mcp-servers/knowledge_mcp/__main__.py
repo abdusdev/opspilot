@@ -1,14 +1,26 @@
 """Run with `python -m knowledge_mcp` from the mcp-servers folder."""
 
+import logging
 import os
 
+from .runbooks import RunbookStore, load_search
 from .server import create_server
-from .store import NotConnected
+from .store import KnowledgeStore, NotConnected
+
+logger = logging.getLogger(__name__)
+
+
+def build_store() -> KnowledgeStore:
+    try:
+        return RunbookStore(load_search())
+    except (ImportError, OSError) as error:  # a missing package, or the embedding model cannot be loaded
+        logger.warning("Runbook search is off: %s", error)
+        return NotConnected()
 
 
 def main() -> None:
     server = create_server(
-        NotConnected(),
+        build_store(),
         host=os.environ.get("MCP_HOST", "127.0.0.1"),
         port=int(os.environ.get("MCP_PORT", "8002")),
     )
