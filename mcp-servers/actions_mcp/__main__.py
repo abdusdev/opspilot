@@ -1,0 +1,23 @@
+"""Run with `python -m actions_mcp` from the mcp-servers folder."""
+
+import os
+from pathlib import Path
+
+from .audit import NotConnected
+from .server import create_server
+from .shop import Shop
+
+
+def main() -> None:
+    default = Path(__file__).resolve().parents[2] / "docker-compose.yml"
+    server = create_server(
+        NotConnected(),
+        Shop(Path(os.environ.get("SHOPLITE_COMPOSE_FILE", default))),
+        host=os.environ.get("MCP_HOST", "127.0.0.1"),
+        port=int(os.environ.get("MCP_PORT", "8003")),
+    )
+    server.run(transport="streamable-http")
+
+
+if __name__ == "__main__":
+    main()
