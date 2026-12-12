@@ -1,4 +1,9 @@
-from agents.fake_tools import get_latency, get_redis_latency, get_slow_traces, search_logs
+from agents.fake_tools import (
+    get_latency,
+    get_redis_latency,
+    get_slow_traces,
+    search_logs,
+)
 from agents.llm import get_llm
 from agents.state import Evidence, IncidentState
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
