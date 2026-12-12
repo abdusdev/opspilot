@@ -13,9 +13,9 @@ simply waiting for a free database connection.
    waiting requests queued, the pool is exhausted.
 2. Confirm the max looks too small for the traffic (e.g. `DB_POOL_MAX` of 2) compared to other
    healthy services' pool sizes.
-3. Run `search_logs(orders, "error", "pool", minutes)` to confirm log lines about connections
-   timing out or no available connection, which supports the pool diagnosis over a slow query or
-   bad deploy.
+3. Run `search_logs(orders, "warn", "pool", minutes)` to confirm `orders` logs
+   `Database pool exhausted: ... requests waiting, ... connections in use`, which supports the pool
+   diagnosis over a slow query or bad deploy.
 
 ## Fix
 
