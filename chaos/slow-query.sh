@@ -7,6 +7,10 @@ if [ "$#" -ne 1 ]; then
   exit 1
 fi
 
+# A recreated orders container gets only the settings given here, so keep the pool size as it is now.
+db_pool_max=$(docker compose exec -T orders printenv DB_POOL_MAX)
+export DB_POOL_MAX="$db_pool_max"
+
 case "$1" in
   on)
     SLOW_QUERY_ENABLED=true docker compose up -d --no-deps --wait orders

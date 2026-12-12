@@ -1,0 +1,7 @@
+langchain
+langchain-google-genai
+langgraph
+python-dotenv
+psycopg[binary]
+pgvector
+sentence-transformers

@@ -1,0 +1,76 @@
+# Traces:  ShopLite -> here -> Jaeger.
+# Logs:    Docker's log files -> here -> Loki.
+# Metrics do not pass through here: Prometheus scrapes the services itself.
+
+extensions:
+  # Remembers how far each log file has been read, so a restart neither skips nor repeats lines.
+  file_storage:
+    directory: /var/lib/otelcol
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+  filelog:
+    include: [/var/lib/docker/containers/*/*-json.log]
+    start_at: beginning
+    storage: file_storage
+    operators:
+      # Docker wraps each line: {"log": "...", "stream": "...", "time": "...", "attrs": {...}}.
+      - type: json_parser
+        parse_from: body
+        parse_to: body
+      # Keep only this project's containers that ask to be collected (see docker-compose.yml).
+      - type: filter
+        expr: 'body.attrs == nil or body.attrs["com.docker.compose.project"] != "opspilot"'
+      - type: move
+        from: body.attrs["com.docker.compose.service"]
+        to: resource["service.name"]
+      - type: move
+        from: body.log
+        to: body
+      - type: add
+        field: body
+        value: EXPR(trim(body, "\n"))
+      # ShopLite writes one JSON object per line. Anything else is passed on as it is.
+      - type: json_parser
+        if: 'body startsWith "{"'
+        parse_from: body
+        parse_to: attributes.app
+        timestamp:
+          parse_from: attributes.app.timestamp
+          layout_type: gotime
+          layout: "2006-01-02T15:04:05.999Z07:00"
+        severity:
+          parse_from: attributes.app.level
+      - type: trace_parser
+        if: 'attributes.app != nil and attributes.app.trace_id != nil and attributes.app.trace_id matches "^[0-9a-f]{32}$"'
+        trace_id:
+          parse_from: attributes.app.trace_id
+      # The line itself is the log's body, so the parsed copy is not needed.
+      - type: remove
+        if: 'attributes.app != nil'
+        field: attributes.app
+
+processors:
+  batch: {}
+
+exporters:
+  otlphttp/jaeger:
+    endpoint: http://jaeger:4318
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+service:
+  extensions: [file_storage]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/jaeger]
+    logs:
+      receivers: [filelog]
+      processors: [batch]
+      exporters: [otlphttp/loki]

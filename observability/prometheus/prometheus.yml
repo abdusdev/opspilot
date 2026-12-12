@@ -1,6 +1,7 @@
 global:
   scrape_interval: 5s
 
+# The job name is how a query tells the services apart: {job="orders"}.
 scrape_configs:
   - job_name: gateway
     static_configs:
