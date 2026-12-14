@@ -1,12 +1,11 @@
-from agents.fake_tools import (
-    get_latency,
-    get_redis_latency,
-    get_slow_traces,
-    search_logs,
-)
+import asyncio
+import json
+import os
+
 from agents.llm import get_llm
 from agents.state import Evidence, IncidentState
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_mcp_adapters.client import MultiServerMCPClient
 
 INVESTIGATOR_PROMPT = """You are the Investigator agent for OpsPilot, an incident-response assistant.
 A Triage agent already decided which service is affected, how severe it is, and what kind of
@@ -17,13 +16,26 @@ have enough evidence to explain what is wrong, reply in plain text instead of ca
 Triage: {triage}
 """
 
-TOOLS = [get_latency, get_redis_latency, search_logs, get_slow_traces]
-TOOLS_BY_NAME = {tool.__name__: tool for tool in TOOLS}
+# llm.py has already loaded .env, so the address can be changed there.
+TELEMETRY_MCP_URL = os.environ.get("TELEMETRY_MCP_URL", "http://127.0.0.1:8001/mcp")
 MAX_TOOL_CALLS = 8
 
 
-def investigator_node(state: IncidentState) -> IncidentState:
-    llm = get_llm().bind_tools(TOOLS)
+async def investigate(state: IncidentState) -> list[Evidence]:
+    # Ask telemetry-mcp which tools it has. Each one comes back as a LangChain tool.
+    client = MultiServerMCPClient(
+        {"telemetry": {"url": TELEMETRY_MCP_URL, "transport": "streamable_http"}}
+    )
+    tools = await client.get_tools()
+    # A precaution: Gemini is strict about lists of choices and may refuse an empty one.
+    # search_logs lists "" for "any level", which leaving the level out also gives.
+    for tool in tools:
+        for argument in tool.args_schema["properties"].values():
+            if "" in argument.get("enum", []):
+                argument["enum"].remove("")
+    tools_by_name = {tool.name: tool for tool in tools}
+
+    llm = get_llm().bind_tools(tools)
     messages = [
         SystemMessage(INVESTIGATOR_PROMPT.format(triage=state["triage"])),
         HumanMessage("Investigate this incident."),
@@ -33,7 +45,7 @@ def investigator_node(state: IncidentState) -> IncidentState:
     calls_made = 0
 
     while calls_made < MAX_TOOL_CALLS:
-        response = llm.invoke(messages)
+        response = await llm.ainvoke(messages)
         messages.append(response)
 
         if not response.tool_calls:
@@ -42,18 +54,26 @@ def investigator_node(state: IncidentState) -> IncidentState:
         for call in response.tool_calls:
             if calls_made >= MAX_TOOL_CALLS:
                 break
+            calls_made += 1
 
-            tool_fn = TOOLS_BY_NAME[call["name"]]
-            result = tool_fn(**call["args"])
+            reply = await tools_by_name[call["name"]].ainvoke(call)
+            messages.append(reply)
+            # A real tool can refuse, e.g. an unknown service. The model sees why; it is not evidence.
+            if reply.status == "error":
+                continue
 
             evidence.append(
                 {
                     "id": f"E{len(evidence) + 1}",
                     "tool": call["name"],
-                    "summary": str(result),
+                    # Every telemetry tool writes a one-line summary meant to be kept as evidence.
+                    "summary": json.loads(reply.text)["summary"],
                 }
             )
-            messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
-            calls_made += 1
 
-    return {"evidence": evidence}
+    return evidence
+
+
+def investigator_node(state: IncidentState) -> IncidentState:
+    # MCP tools are async; asyncio.run lets the rest of the graph stay as it is.
+    return {"evidence": asyncio.run(investigate(state))}
