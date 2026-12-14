@@ -1,0 +1,31 @@
+# The answer key of contracts/scenarios.md, in a form run_evals.py can score.
+# words: every one must appear in the root cause the agents give (component or explanation).
+# The healthy run is first, so that no earlier fault is in its monitoring data.
+
+- name: no-fault
+  script: null
+  expected: no_incident
+
+- name: slow-query
+  script: slow-query
+  words: [orders, quer]
+  action: set_config
+  target: orders
+
+- name: db-pool
+  script: db-pool
+  words: [orders, pool]
+  action: set_config
+  target: orders
+
+- name: bad-deploy
+  script: bad-deploy
+  words: [payments, v2]
+  action: rollback_service
+  target: payments
+
+- name: redis-latency
+  script: redis-latency
+  words: [redis]
+  action: restart_container
+  target: redis

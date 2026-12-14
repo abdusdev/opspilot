@@ -1,0 +1,68 @@
+{
+  "incident_id": 4,
+  "status": "awaiting_approval",
+  "signal": {
+    "service": "gateway",
+    "anomaly_score": 0.9,
+    "window_start": "2026-12-14T16:18:11Z"
+  },
+  "ml_hint": {
+    "label": "unknown",
+    "probability": 0.5
+  },
+  "triage": {
+    "service": "gateway",
+    "severity": "medium",
+    "type": "unknown"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_latency",
+      "summary": "gateway p95 latency is 9264 ms over the last 5 min; 30 min earlier it was 462 ms. High since 2026-12-14T16:03:19Z."
+    },
+    {
+      "id": "E2",
+      "tool": "get_error_rate",
+      "summary": "gateway failed 1248 of 4476 requests (27.9%) in the last 5 min; 30 min earlier: 0.0%."
+    },
+    {
+      "id": "E3",
+      "tool": "search_logs",
+      "summary": "1334 error log lines in gateway in the last 5 min. Most common: \"POST /checkout N\" (998x). Common messages and samples come from the newest 1000."
+    },
+    {
+      "id": "E4",
+      "tool": "list_services",
+      "summary": "gateway calls orders and shop-db; orders calls payments and shop-db; payments calls redis."
+    },
+    {
+      "id": "E5",
+      "tool": "get_latency",
+      "summary": "orders p95 latency is 9254 ms over the last 5 min; 30 min earlier it was 2626 ms. High since 2026-12-14T16:21:14Z."
+    },
+    {
+      "id": "E6",
+      "tool": "get_db_pool",
+      "summary": "orders is using 20 of 20 database connections with 324 requests waiting (most waiting in the last 5 min: 324)."
+    }
+  ],
+  "root_cause": {
+    "component": "orders",
+    "explanation": "The gateway and orders services are experiencing high latency and error rates due to a bottleneck in the orders service. Specifically, the orders service has exhausted its database connection pool, with 20 of 20 connections in use and 324 requests waiting, which is causing the cascading latency and failures observed in the gateway.",
+    "evidence_ids": [
+      "E1",
+      "E2",
+      "E5",
+      "E6"
+    ],
+    "confidence": "high"
+  },
+  "proposal": {
+    "action": "set_config",
+    "target": "orders",
+    "reason": "The orders service has exhausted its database connection pool (20/20 connections in use with 324 requests waiting), causing high latency and cascading failures as identified in evidence E5 and E6. Increasing DB_POOL_MAX is the recommended remediation for connection exhaustion per the service scaling runbook.",
+    "risk": "low",
+    "idempotency_key": "incident-4:set_config:orders"
+  }
+}

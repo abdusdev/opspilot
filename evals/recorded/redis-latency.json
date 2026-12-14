@@ -1,0 +1,63 @@
+{
+  "incident_id": 5,
+  "status": "awaiting_approval",
+  "signal": {
+    "service": "gateway",
+    "anomaly_score": 0.9,
+    "window_start": "2026-12-14T16:28:24Z"
+  },
+  "ml_hint": {
+    "label": "unknown",
+    "probability": 0.5
+  },
+  "triage": {
+    "service": "gateway",
+    "severity": "medium",
+    "type": "unknown"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_latency",
+      "summary": "gateway p95 latency is 10000 ms over the last 5 min; 30 min earlier it was 10000 ms."
+    },
+    {
+      "id": "E2",
+      "tool": "get_error_rate",
+      "summary": "gateway failed 2316 of 4457 requests (52.0%) in the last 5 min; 30 min earlier: 96.9%."
+    },
+    {
+      "id": "E3",
+      "tool": "search_logs",
+      "summary": "2469 error log lines in gateway in the last 5 min. Most common: \"POST /checkout N\" (1000x). Common messages and samples come from the newest 1000."
+    },
+    {
+      "id": "E4",
+      "tool": "get_slow_traces",
+      "summary": "The slowest of 200 recent traces through gateway took 3716 ms, 3000 ms of it in payments \"set\"."
+    },
+    {
+      "id": "E5",
+      "tool": "get_redis_latency",
+      "summary": "Redis p95 latency is 4784 ms over the last 5 min, with 2451 failed commands; 30 min earlier it was 326 ms."
+    }
+  ],
+  "root_cause": {
+    "component": "Redis",
+    "explanation": "The gateway service is experiencing high latency and error rates due to a bottleneck in Redis. Evidence shows Redis p95 latency has spiked to 4784 ms compared to a normal baseline of a few milliseconds, and there are numerous failed commands. This latency propagates to the gateway service, as confirmed by slow traces showing significant time spent in the payments process, which relies on Redis.",
+    "evidence_ids": [
+      "E1",
+      "E2",
+      "E4",
+      "E5"
+    ],
+    "confidence": "high"
+  },
+  "proposal": {
+    "action": "restart_container",
+    "target": "redis",
+    "reason": "The root cause analysis identified a bottleneck in Redis with p95 latency spiking to 4784 ms and numerous failed commands (E5), which is causing high latency in the gateway service (E1, E4). Restarting the Redis container is the standard recovery procedure for clearing transient performance degradation as per the Redis operational runbook.",
+    "risk": "medium",
+    "idempotency_key": "incident-5:restart_container:redis"
+  }
+}

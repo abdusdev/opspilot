@@ -1,0 +1,77 @@
+{
+  "incident_id": 2,
+  "status": "awaiting_approval",
+  "signal": {
+    "service": "gateway",
+    "anomaly_score": 0.9,
+    "window_start": "2026-12-14T15:56:15Z"
+  },
+  "ml_hint": {
+    "label": "unknown",
+    "probability": 0.5
+  },
+  "triage": {
+    "service": "gateway",
+    "severity": "medium",
+    "type": "unknown"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_latency",
+      "summary": "gateway p95 latency is 10000 ms over the last 5 min; 30 min earlier it was no data. High since 2026-12-14T15:51:39Z."
+    },
+    {
+      "id": "E2",
+      "tool": "get_error_rate",
+      "summary": "gateway failed 3687 of 3852 requests (95.7%) in the last 5 min; 30 min earlier: no requests."
+    },
+    {
+      "id": "E3",
+      "tool": "list_services",
+      "summary": "gateway calls orders and shop-db; orders calls payments and shop-db; payments calls redis."
+    },
+    {
+      "id": "E4",
+      "tool": "get_slow_traces",
+      "summary": "The slowest of 200 recent traces through gateway took 44147 ms, 31000 ms of it in gateway \"POST\"."
+    },
+    {
+      "id": "E5",
+      "tool": "search_logs",
+      "summary": "6911 error log lines in gateway in the last 5 min. Most common: \"POST /checkout N\" (520x). Common messages and samples come from the newest 1000."
+    },
+    {
+      "id": "E6",
+      "tool": "get_latency",
+      "summary": "orders p95 latency is 10000 ms over the last 5 min; 30 min earlier it was no data. High since 2026-12-14T15:51:19Z."
+    },
+    {
+      "id": "E7",
+      "tool": "get_db_pool",
+      "summary": "There are no database pool metrics for orders."
+    },
+    {
+      "id": "E8",
+      "tool": "get_error_rate",
+      "summary": "orders failed 2106 of 2254 requests (93.4%) in the last 5 min; 30 min earlier: no requests."
+    }
+  ],
+  "root_cause": {
+    "component": "orders",
+    "explanation": "The gateway and orders services are experiencing extremely high latency and error rates. Since the orders service is failing to report database pool metrics (E7) and is showing high latency (E6) and high error rates (E8) similar to the gateway, the issue is likely a slow database query within the orders service, as described in the 'Slow database query' runbook section.",
+    "evidence_ids": [
+      "E6",
+      "E7",
+      "E8"
+    ],
+    "confidence": "high"
+  },
+  "proposal": {
+    "action": "set_config",
+    "target": "orders",
+    "reason": "The orders service is experiencing high latency and error rates due to a slow database query as identified in the 'Slow database query' runbook section, supported by evidence E6, E7, and E8.",
+    "risk": "low",
+    "idempotency_key": "incident-2:set_config:orders"
+  }
+}

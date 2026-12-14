@@ -1,0 +1,58 @@
+{
+  "incident_id": 3,
+  "status": "awaiting_approval",
+  "signal": {
+    "service": "gateway",
+    "anomaly_score": 0.9,
+    "window_start": "2026-12-14T16:07:55Z"
+  },
+  "ml_hint": {
+    "label": "unknown",
+    "probability": 0.5
+  },
+  "triage": {
+    "service": "gateway",
+    "severity": "medium",
+    "type": "unknown"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_latency",
+      "summary": "gateway p95 latency is 10000 ms over the last 5 min; 30 min earlier it was 2193 ms. High since 2026-12-14T15:51:04Z."
+    },
+    {
+      "id": "E2",
+      "tool": "get_error_rate",
+      "summary": "gateway failed 2549 of 4401 requests (57.9%) in the last 5 min; 30 min earlier: 0.0%."
+    },
+    {
+      "id": "E3",
+      "tool": "get_slow_traces",
+      "summary": "The slowest of 200 recent traces through gateway took 24229 ms, 5051 ms of it in orders \"pg-pool.connect\"."
+    },
+    {
+      "id": "E4",
+      "tool": "get_db_pool",
+      "summary": "orders is using 2 of 2 database connections with 250 requests waiting (most waiting in the last 5 min: 277)."
+    }
+  ],
+  "root_cause": {
+    "component": "orders database",
+    "explanation": "The gateway service is experiencing high latency and a high error rate due to the orders database being a bottleneck. Evidence shows that the orders database pool is fully exhausted (2 of 2 connections in use with 250 requests waiting), and trace analysis confirms that requests are spending significant time (5051 ms) in 'pg-pool.connect', indicating that database queries are taking too long to execute and holding connections, leading to request queuing.",
+    "evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "confidence": "high"
+  },
+  "proposal": {
+    "action": "set_config",
+    "target": "orders",
+    "reason": "The orders database pool is exhausted (2 of 2 connections in use with 250 requests waiting) causing high latency in the gateway service as confirmed by trace analysis (E3, E4). Increasing DB_POOL_MAX is the recommended remediation to alleviate connection queuing.",
+    "risk": "low",
+    "idempotency_key": "incident-3:set_config:orders"
+  }
+}
