@@ -16,12 +16,15 @@ have enough evidence to explain what is wrong, reply in plain text instead of ca
 The question is what is wrong right now, so ask each tool for the last 5 minutes. A longer window
 mixes in problems that have already ended. The tools compare with 30 minutes earlier by themselves.
 
+A slow or failing service is often only waiting on one it calls. Before you answer, check the error
+rate of every service it calls, and of the ones those call, and read the error logs of any that fail.
+
 Triage: {triage}
 """
 
 # llm.py has already loaded .env, so the address can be changed there.
 TELEMETRY_MCP_URL = os.environ.get("TELEMETRY_MCP_URL", "http://127.0.0.1:8001/mcp")
-MAX_TOOL_CALLS = 8
+MAX_TOOL_CALLS = 10  # following the calls down to payments takes a few more
 
 
 async def investigate(state: IncidentState) -> list[Evidence]:
