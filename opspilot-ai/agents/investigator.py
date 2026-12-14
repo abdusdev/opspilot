@@ -13,6 +13,9 @@ problem this looks like. Use the tools you have to gather concrete evidence befo
 Call one tool at a time, look at what it returns, then decide if you need another tool. Once you
 have enough evidence to explain what is wrong, reply in plain text instead of calling a tool.
 
+The question is what is wrong right now, so ask each tool for the last 5 minutes. A longer window
+mixes in problems that have already ended. The tools compare with 30 minutes earlier by themselves.
+
 Triage: {triage}
 """
 

@@ -28,6 +28,11 @@ def approval_node(state: IncidentState) -> IncidentState:
     }
 
 
+def after_root_cause(state: IncidentState) -> str:
+    # Nothing wrong means nothing to fix, so nobody is asked to approve anything.
+    return END if state["status"] == "no_incident" else "remediation"
+
+
 graph_builder = StateGraph(IncidentState)
 graph_builder.add_node("triage", triage)
 graph_builder.add_node("investigator", investigator_node)
@@ -38,7 +43,7 @@ graph_builder.add_node("approval", approval_node)
 graph_builder.add_edge(START, "triage")
 graph_builder.add_edge("triage", "investigator")
 graph_builder.add_edge("investigator", "root_cause")
-graph_builder.add_edge("root_cause", "remediation")
+graph_builder.add_conditional_edges("root_cause", after_root_cause, ["remediation", END])
 graph_builder.add_edge("remediation", "approval")
 graph_builder.add_edge("approval", END)
 
