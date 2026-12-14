@@ -34,3 +34,6 @@ chaos/labels/
 Thumbs.db
 .idea/
 .vscode/
+
+# Jupyter
+.ipynb_checkpoints/
