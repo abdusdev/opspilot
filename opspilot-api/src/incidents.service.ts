@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Logger, MessageEvent, NotFoundException } from '@nestjs/common';
 import { from, merge, Observable, Subject } from 'rxjs';
-import { filter, map, mergeMap } from 'rxjs/operators';
+import { distinct, filter, map, mergeMap } from 'rxjs/operators';
 import { Ai } from './ai';
 import { Database } from './db';
 import type { CreateIncidentDto, EvidenceDto, FindingsDto, ProposalDto, ResultDto, StepDto } from './dto';
@@ -46,7 +46,11 @@ export class IncidentsService {
       filter((step) => step.incident_id === id),
       map(({ step_id, agent, message }) => ({ step_id, agent, message })),
     );
-    return merge(saved, live).pipe(map((step) => ({ data: step, id: String(step.step_id) })));
+    // A step saved while the old ones are being read can arrive twice. Once is enough.
+    return merge(saved, live).pipe(
+      distinct((step) => step.step_id),
+      map((step) => ({ data: step, id: String(step.step_id) })),
+    );
   }
 
   async create(body: CreateIncidentDto) {
