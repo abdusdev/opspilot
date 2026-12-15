@@ -47,23 +47,35 @@ The session is a signed `HttpOnly` cookie that lasts eight hours.
 
 With `DASHBOARD_DATA=api`, every call the dashboard passes on carries `Authorization: Bearer <token>`: a JWT signed
 with HS256 and `DASHBOARD_API_SECRET`, with audience `opspilot-api`, the person's email in `sub`, and a life of one
-minute. **The OpsPilot API must check it** and record `sub` as the person who approved or rejected. This is not in
-`contracts/` yet, so the team needs to agree it.
+minute. The OpsPilot API checks it and records `sub` as the person who approved or rejected. This is in
+[`contracts/api_endpoints.md`](../contracts/api_endpoints.md).
 
 ## Live updates
 
 While an incident is open, its page listens to `GET /api/incidents/:id/stream` and also fetches the incident again
 every 3 seconds.
 
-The contract does not define the stream's format yet. The dashboard expects server-sent events whose `data` is one
-step as JSON, `{"step_id": 3, "agent": "investigator", "message": "Checking slow traces"}`. If the API sets the
-event's `id` to the `step_id`, a reconnecting browser can be sent only what it missed; repeated steps are dropped
-either way.
+The stream's format is in the contract: server-sent events whose `data` is one step as JSON,
+`{"step_id": 3, "agent": "investigator", "message": "Checking slow traces"}`, and whose `id` is the `step_id`, so a
+reconnecting browser is sent only what it missed. Repeated steps are dropped either way.
 
 ## Asking a question
 
-The contract does not say what `POST /api/ask` takes and answers. The dashboard sends `{"question": "…"}` (at most
-500 characters) and expects `{"incident_id": 13}`, then opens that incident.
+`POST /api/ask` takes `{"question": "…"}` (at most 500 characters) and answers `{"incident_id": 13}`, as in the
+contract. The dashboard then opens that incident.
+
+## Running against the real API
+
+1. Start a PostgreSQL database and `opspilot-api` (see [`opspilot-api/README.md`](../opspilot-api/README.md)).
+2. In `.env.local` set `DASHBOARD_DATA=api`, `OPSPILOT_API_URL` to the API's address, and the same
+   `DASHBOARD_API_SECRET` as the API.
+3. Start the dashboard and sign in with Google as above.
+
+Without the Python AI service, a question or an approval ends the incident as `failed`, with a message saying why.
+To see every status, add incidents with the API's `/internal` calls (`contracts/api_endpoints.md`).
+
+`src/lib/fixtures/` holds answers recorded from the real API, and `src/lib/real-api.test.ts` checks that the dashboard
+understands them. Record them again if the API's answers change.
 
 ## Docker
 

@@ -1,0 +1,21 @@
+{
+  "incident_id": 10,
+  "status": "investigating",
+  "signal": null,
+  "ml_hint": null,
+  "triage": null,
+  "root_cause": null,
+  "proposal": null,
+  "approval": null,
+  "verification": null,
+  "question": "Why is checkout slow?",
+  "created_at": "2026-12-15T16:51:45.745Z",
+  "evidence": [],
+  "timeline": [
+    {
+      "step_id": 8,
+      "agent": "triage",
+      "message": "live step added while the page is open"
+    }
+  ]
+}

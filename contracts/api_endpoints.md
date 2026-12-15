@@ -20,6 +20,8 @@ the person who approved or rejected.
 - `approve` and `reject` answer `202` `{"incident_id": 12}`.
 - The stream sends server-sent events whose `data` is one step as JSON,
   `{"step_id": 3, "agent": "investigator", "message": "..."}`, with `step_id` as the event `id`.
+- Every incident also has `question` (the question that started it, otherwise `null`) and `created_at`.
+  `GET /api/incidents/:id` adds `timeline`, a list of steps like the ones in the stream.
 
 ## AI → API (internal)
 
