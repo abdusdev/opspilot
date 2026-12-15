@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 /** The two calls from the API to the Python AI (contracts/api_endpoints.md). */
 @Injectable()
 export class Ai {
-  private readonly url = (process.env.AI_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
+  private readonly url = (process.env.AI_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
 
   investigate(incidentId: number, question: string): Promise<void> {
     return this.post('/investigations', { incident_id: incidentId, question });
