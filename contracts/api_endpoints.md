@@ -12,6 +12,15 @@
 | `POST /api/incidents/:id/reject` | reject; body `{ "reason": "..." }` is required |
 | `GET /api/metrics` | OpsPilot's own Prometheus metrics |
 
+Every call except `GET /api/metrics` needs `Authorization: Bearer <token>`: a JWT signed with HS256 and
+`DASHBOARD_API_SECRET`, with audience `opspilot-api` and the person's email in `sub`. The email is saved as
+the person who approved or rejected.
+
+- `POST /api/ask` takes `{"question": "..."}` (at most 500 characters) and answers `202` `{"incident_id": 13}`.
+- `approve` and `reject` answer `202` `{"incident_id": 12}`.
+- The stream sends server-sent events whose `data` is one step as JSON,
+  `{"step_id": 3, "agent": "investigator", "message": "..."}`, with `step_id` as the event `id`.
+
 ## AI → API (internal)
 
 The Python AI saves incident data through these calls. Field names follow `incident_state.json`.
@@ -74,6 +83,11 @@ Response `200`: `{"incident_id": 12}`
 
 Response `200`: `{"incident_id": 12, "status": "awaiting_approval"}`
 
+`set_config` also needs `key` and `value`, both strings, for example `"key": "DB_POOL_MAX", "value": "20"`.
+
+If there is no safe action, send `"action": "none"`. The status then becomes `failed` and nothing waits for
+approval.
+
 ### `PUT /internal/incidents/:id/result`
 
 `status` is `resolved`, `fix_ineffective`, `no_incident` or `failed`. `verification` may be `null`.
@@ -128,3 +142,7 @@ All tables are in the OpsPilot database. The AI agents never write incident tabl
 | `evidence` | API | API |
 | `actions_audit` | API adds the approval record; `actions-mcp` adds a log entry for every call | `actions-mcp`, API |
 | runbook sections and embeddings | `rag/ingest.py` | `knowledge-mcp` |
+
+Columns have the same names as the fields of `incident_state.json`. `incidents` also has `question` and
+`created_at`. `actions_audit` has `idempotency_key`, `decision`, `action`, `target`, `key` and `value` for an
+approval, and `tool`, `arguments`, `outcome`, `detail` and `result` for a log entry.
