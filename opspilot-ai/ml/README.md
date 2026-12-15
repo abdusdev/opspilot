@@ -12,7 +12,7 @@ Two models, trained on the metrics collected during the chaos runs:
 | `train.py` | trains both models and saves them as `.pkl` files |
 | `evaluate.py` | prints accuracy, the classification report and the confusion matrix |
 | `predict.py` | answers for new rows |
-| `detector.py` | watches the live shop and prints an incident when something is wrong |
+| `detector.py` | watches the live shop; when something is wrong it creates the incident in the API and starts the agents |
 
 ## Run it
 

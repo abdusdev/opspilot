@@ -13,5 +13,19 @@ From this folder, with the telemetry MCP server and the API running:
 uvicorn agents.service:app --port 8000
 ```
 
-It reads the model settings from `.env`. `OPSPILOT_API_URL` is where the API is (default
+It reads the model settings from `.env`. Besides the two calls of the API (`/investigations`, `/incidents/:id/decision`)
+it has `POST /detections`, which only the detector uses. `OPSPILOT_API_URL` is where the API is (default
 `http://127.0.0.1:4100`). An approved fix is not applied yet: the incident ends as `failed`.
+
+## Detect faults on the running shop
+
+With the shop, the API and the service above running, and the models trained (`python -m ml.train`, once):
+
+```bash
+python -m ml.detector
+```
+
+It reads Prometheus every 5 seconds. When the same fault holds for 6 readings in a row it creates the incident in the
+API (`OPSPILOT_API_URL`, default `http://127.0.0.1:4100`) and tells this service to investigate it (`AI_URL`, default
+`http://127.0.0.1:8000`). If the API is down it tries again; if this service is down it closes the incident as
+`failed`.
