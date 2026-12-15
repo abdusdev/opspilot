@@ -1,21 +1,11 @@
 import 'reflect-metadata';
-import { Logger, Module, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { Ai } from './ai';
-import { DashboardController, InternalController, MetricsController } from './controllers';
-import { Database } from './db';
-import { IncidentsService } from './incidents.service';
-
-@Module({
-  controllers: [DashboardController, InternalController, MetricsController],
-  providers: [Database, Ai, IncidentsService],
-})
-class AppModule {}
+import { AppModule, configureApp } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  // Unknown fields are dropped; a missing or wrong one is answered with 400.
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  configureApp(app);
   app.enableShutdownHooks();
 
   const port = Number(process.env.PORT ?? 4100);
