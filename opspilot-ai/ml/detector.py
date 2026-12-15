@@ -1,7 +1,8 @@
 """Watches the live shop and reports an incident when something is wrong.
 
 From opspilot-ai/: python -m ml.train (once), then python -m ml.detector
-It prints the body of POST /internal/incidents (contracts/api_endpoints.md). Nothing receives it yet.
+When a fault is real it creates the incident in the API (POST /internal/incidents, contracts/api_endpoints.md) and
+tells the AI service to investigate it (POST /detections). It prints the same body, so it also works alone.
 """
 
 import json
@@ -23,6 +24,9 @@ from export import feature_queries
 
 # 127.0.0.1, not localhost: on Windows each new connection to "localhost" can take 2 seconds.
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://127.0.0.1:9090")
+# 127.0.0.1 here too, for the same reason.
+API_URL = os.environ.get("OPSPILOT_API_URL", "http://127.0.0.1:4100")
+AI_URL = os.environ.get("AI_URL", "http://127.0.0.1:8000")
 EVERY_SECONDS = 5
 SAME_IN_A_ROW = 6  # 30 seconds, so that one bad moment is not an incident
 SERVICE_OF = {"redis-latency": "payments", "db-pool": "orders", "slow-query": "orders", "bad-deploy": "payments"}
@@ -38,6 +42,37 @@ def read_row() -> pd.DataFrame:
         value = float(result[0]["value"][1]) if result else 0.0
         row[name] = value if math.isfinite(value) else 0.0  # as chaos/export.py does
     return pd.DataFrame([row])
+
+
+def send(url: str, body: dict, method: str = "POST") -> dict:
+    """One JSON call. Raises OSError (which URLError and HTTPError are) when it fails."""
+    request = urllib.request.Request(
+        url, data=json.dumps(body).encode(), headers={"content-type": "application/json"}, method=method
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+
+def report(incident: dict) -> bool:
+    """Creates the incident in the API and tells the AI service to investigate it. False means: try again."""
+    try:
+        incident_id = send(f"{API_URL}/internal/incidents", incident)["incident_id"]
+    except (OSError, ValueError, KeyError) as error:
+        print(f"The API did not take the incident, will try again: {error}", flush=True)
+        return False
+    print(f"Incident {incident_id} created", flush=True)
+
+    try:
+        send(f"{AI_URL}/detections", {"incident_id": incident_id, **incident})
+    except OSError as error:
+        # Nobody will investigate it, so it must not stay "detected" for ever. It is not tried again, or a down
+        # AI service would make a new incident every 5 seconds.
+        print(f"The AI service did not take incident {incident_id}: {error}", flush=True)
+        try:
+            send(f"{API_URL}/internal/incidents/{incident_id}/result", {"status": "failed", "verification": None}, "PUT")
+        except OSError:
+            pass  # the API went away too; there is nothing more to do
+    return True
 
 
 def main() -> None:
@@ -68,8 +103,10 @@ def main() -> None:
         if streak >= SAME_IN_A_ROW and label != "normal" and label not in reported:
             signal = {"service": SERVICE_OF[label], "anomaly_score": round(score, 2), "window_start": window_start}
             hint = {"label": label, "probability": round(float(chances.max()), 2)}
-            print("INCIDENT " + json.dumps({"signal": signal, "ml_hint": hint}), flush=True)
-            reported.add(label)
+            incident = {"signal": signal, "ml_hint": hint}
+            print("INCIDENT " + json.dumps(incident), flush=True)
+            if report(incident):
+                reported.add(label)
         time.sleep(max(0.0, EVERY_SECONDS - (time.monotonic() - started)))
 
 

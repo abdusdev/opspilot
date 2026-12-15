@@ -22,6 +22,14 @@ class Investigation(BaseModel):
     question: str
 
 
+class Detection(BaseModel):
+    """What the detector (ml/detector.py) saw. The API already has the incident."""
+
+    incident_id: int
+    signal: dict
+    ml_hint: dict
+
+
 class Decision(BaseModel):
     decision: Literal["approved", "rejected"]
     by: str
@@ -87,6 +95,14 @@ def investigate(state: dict) -> None:
 @app.post("/investigations", status_code=202)
 def investigations(body: Investigation, background: BackgroundTasks) -> dict:
     state = {"incident_id": body.incident_id, "status": "detected", "question": body.question}
+    background.add_task(investigate, state)
+    return {"incident_id": body.incident_id}
+
+
+@app.post("/detections", status_code=202)
+def detections(body: Detection, background: BackgroundTasks) -> dict:
+    # Between the detector and this service only, so it is not in contracts/. The agents start from the signal.
+    state = {"incident_id": body.incident_id, "status": "detected", "signal": body.signal, "ml_hint": body.ml_hint}
     background.add_task(investigate, state)
     return {"incident_id": body.incident_id}
 
