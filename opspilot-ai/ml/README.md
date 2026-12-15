@@ -12,6 +12,7 @@ Two models, trained on the metrics collected during the chaos runs:
 | `train.py` | trains both models and saves them as `.pkl` files |
 | `evaluate.py` | prints accuracy, the classification report and the confusion matrix |
 | `predict.py` | answers for new rows |
+| `detector.py` | watches the live shop and prints an incident when something is wrong |
 
 ## Run it
 
@@ -31,7 +32,19 @@ from ml.predict import predict
 result = predict(table)  # table: a pandas DataFrame with the columns in data.FEATURES
 ```
 
+## Watch the live shop
+
+With the shop running and the models trained:
+
+```bash
+python -m ml.detector    # one line every 5 seconds, Ctrl+C to stop
+```
+
+It reads the same numbers as `chaos/export.py` from Prometheus (`PROMETHEUS_URL`). When the classifier has
+named the same fault for 30 seconds in a row, it prints `INCIDENT` and the body for `POST /internal/incidents`.
+
 ## Limits
 
 - The models know only these four faults, at the load used in the chaos runs (20 requests per second).
-- Nothing sends them live metrics yet.
+  With other traffic, or on a much slower machine, a healthy shop can look like an anomaly.
+- The API does not exist yet, so the incident is only printed.
