@@ -6,3 +6,6 @@ python-dotenv
 psycopg[binary]
 pgvector
 sentence-transformers
+fastapi
+uvicorn
+httpx

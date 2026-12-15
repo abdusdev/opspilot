@@ -5,13 +5,15 @@ from agents.state import IncidentState, Triage
 from pydantic import BaseModel
 
 TRIAGE_PROMPT = """You are the Triage agent for OpsPilot, an incident-response assistant.
-You are given one anomaly signal and a machine-learning hint about what might be wrong.
+You are given either an anomaly signal with a machine-learning hint about what might be wrong, or a
+question that a person asked about the shop.
 Decide which service is affected, how severe the incident is (low, medium, high, or
 critical), and what kind of problem this is (for example: latency, error, or resource).
 Reply with only the service, severity and type - no extra commentary.
 
 Signal: {signal}
 ML hint: {ml_hint}
+Question: {question}
 """
 
 
@@ -26,7 +28,9 @@ def triage(state: IncidentState) -> IncidentState:
     print("======================================")
     print("Farhan Here is the get_llm()")
     print("====================================")
-    prompt = TRIAGE_PROMPT.format(signal=state["signal"], ml_hint=state["ml_hint"])
+    prompt = TRIAGE_PROMPT.format(
+        signal=state.get("signal"), ml_hint=state.get("ml_hint"), question=state.get("question")
+    )
     result: TriageOutput = llm.invoke(prompt)
 
     triage_result: Triage = {

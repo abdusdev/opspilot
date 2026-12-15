@@ -33,6 +33,10 @@ def after_root_cause(state: IncidentState) -> str:
     return END if state["status"] == "no_incident" else "remediation"
 
 
+def after_remediation(state: IncidentState) -> str:
+    return END if state["status"] == "failed" else "approval"
+
+
 graph_builder = StateGraph(IncidentState)
 graph_builder.add_node("triage", triage)
 graph_builder.add_node("investigator", investigator_node)
@@ -44,7 +48,7 @@ graph_builder.add_edge(START, "triage")
 graph_builder.add_edge("triage", "investigator")
 graph_builder.add_edge("investigator", "root_cause")
 graph_builder.add_conditional_edges("root_cause", after_root_cause, ["remediation", END])
-graph_builder.add_edge("remediation", "approval")
+graph_builder.add_conditional_edges("remediation", after_remediation, ["approval", END])
 graph_builder.add_edge("approval", END)
 
 graph = graph_builder.compile(checkpointer=MemorySaver())

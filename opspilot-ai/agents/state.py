@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 IncidentStatus = Literal[
     "detected",
@@ -52,6 +52,9 @@ class Proposal(TypedDict):
     reason: str
     risk: str
     idempotency_key: str
+    # set_config only: which setting, and the value to give it
+    key: NotRequired[str]
+    value: NotRequired[str]
 
 
 class Approval(TypedDict):
@@ -64,6 +67,7 @@ class Approval(TypedDict):
 class IncidentState(TypedDict, total=False):
     incident_id: int
     status: IncidentStatus
+    question: str  # set instead of signal and ml_hint when a person asked
     signal: Signal
     ml_hint: MLHint
     triage: Triage
