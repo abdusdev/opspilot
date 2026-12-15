@@ -40,8 +40,8 @@ With the shop running and the models trained:
 python -m ml.detector    # one line every 5 seconds, Ctrl+C to stop
 ```
 
-It reads the same numbers as `chaos/export.py` from Prometheus (`PROMETHEUS_URL`). After 30 seconds in a
-row of anomalies it prints `INCIDENT` and the body for `POST /internal/incidents`.
+It reads the same numbers as `chaos/export.py` from Prometheus (`PROMETHEUS_URL`). When the classifier has
+named the same fault for 30 seconds in a row, it prints `INCIDENT` and the body for `POST /internal/incidents`.
 
 ## Limits
 

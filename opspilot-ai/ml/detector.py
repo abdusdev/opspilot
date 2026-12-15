@@ -24,7 +24,7 @@ from export import feature_queries
 # 127.0.0.1, not localhost: on Windows each new connection to "localhost" can take 2 seconds.
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://127.0.0.1:9090")
 EVERY_SECONDS = 5
-BAD_IN_A_ROW = 6  # 30 seconds, so that one bad moment is not an incident
+SAME_IN_A_ROW = 6  # 30 seconds, so that one bad moment is not an incident
 SERVICE_OF = {"redis-latency": "payments", "db-pool": "orders", "slow-query": "orders", "bad-deploy": "payments"}
 
 
@@ -42,7 +42,8 @@ def read_row() -> pd.DataFrame:
 
 def main() -> None:
     iso, forest, config = load_models()
-    bad_in_a_row, reported, window_start = 0, False, ""
+    streak, last_label, window_start = 0, "", ""
+    reported: set[str] = set()  # faults already reported since the shop was last healthy
 
     while True:
         started = time.monotonic()
@@ -52,19 +53,23 @@ def main() -> None:
         score = float(-iso.score_samples(values)[0])
         now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-        bad_in_a_row = bad_in_a_row + 1 if bad else 0
-        window_start = (window_start or now) if bad else ""
-        reported = reported and bad  # a healthy row ends the incident
-        print(f"{now} score {score:.2f} {'ANOMALY' if bad else 'ok'}", flush=True)
+        chances = forest.predict_proba(values)[0]
+        label = str(forest.classes_[chances.argmax()]) if bad else ""
+        # Count how long the same answer has held. A new fault can start while another alarm is on.
+        streak = streak + 1 if bad and label == last_label else int(bad)
+        last_label = label
+        if streak == 1:
+            window_start = now
+        if not bad:
+            reported.clear()  # a healthy row ends the incident
+        print(f"{now} score {score:.2f} {'ANOMALY ' + label if bad else 'ok'}", flush=True)
 
-        if bad_in_a_row >= BAD_IN_A_ROW and not reported:
-            chances = forest.predict_proba(values)[0]
-            label = str(forest.classes_[chances.argmax()])
-            if label != "normal":  # wait until the classifier sees a fault it knows
-                signal = {"service": SERVICE_OF[label], "anomaly_score": round(score, 2), "window_start": window_start}
-                hint = {"label": label, "probability": round(float(chances.max()), 2)}
-                print("INCIDENT " + json.dumps({"signal": signal, "ml_hint": hint}), flush=True)
-                reported = True
+        # "normal" is not a fault to report: wait until the classifier names one it knows.
+        if streak >= SAME_IN_A_ROW and label != "normal" and label not in reported:
+            signal = {"service": SERVICE_OF[label], "anomaly_score": round(score, 2), "window_start": window_start}
+            hint = {"label": label, "probability": round(float(chances.max()), 2)}
+            print("INCIDENT " + json.dumps({"signal": signal, "ml_hint": hint}), flush=True)
+            reported.add(label)
         time.sleep(max(0.0, EVERY_SECONDS - (time.monotonic() - started)))
 
 
