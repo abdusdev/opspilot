@@ -7,7 +7,7 @@ Tool list: `contracts/mcp_tools.md`. Test each server alone with MCP Inspector b
 | --- | --- | --- |
 | `telemetry_mcp/` | `http://127.0.0.1:8001/mcp` | works against the running shop |
 | `knowledge_mcp/` | `http://127.0.0.1:8002/mcp` | runbook search works; **past incidents are not connected yet** |
-| `actions_mcp/` | `http://127.0.0.1:8003/mcp` | status works; **refuses every change** until approvals can be read |
+| `actions_mcp/` | `http://127.0.0.1:8003/mcp` | works with `OPSPILOT_DB_URL` set; without it **refuses every change** |
 
 Run the tests from the repository root: `pytest`.
 
@@ -74,14 +74,15 @@ python -m actions_mcp            # http://127.0.0.1:8003/mcp
 
 | Setting | Default |
 | --- | --- |
+| `OPSPILOT_DB_URL` | none. The OpsPilot database, where the API saves approvals |
 | `SHOPLITE_COMPOSE_FILE` | `docker-compose.yml` in the repository root |
 | `MCP_HOST`, `MCP_PORT` | `127.0.0.1`, `8003` |
 
 It has no sign-in and controls Docker, so keep it on `127.0.0.1`.
 
-Started like this, `get_container_status` works and every change is refused, because approvals cannot be read.
-Calls are logged to the terminal only. To connect it, write a class that implements `AuditStore` in
-`actions_mcp/audit.py` and pass it to `create_server`.
+With `OPSPILOT_DB_URL` set, it reads approvals from the `actions_audit` table (the API must have started once, so
+the table exists) and logs every call there. Without it, `get_container_status` works and every change is refused,
+and calls are logged to the terminal only.
 
 How it applies the contract:
 
@@ -98,6 +99,6 @@ How it applies the contract:
 
 ## Still to agree
 
-- The columns of `actions_audit` and `incidents`.
+- The columns of `incidents` for past incidents (the `actions_audit` columns are in `contracts/api_endpoints.md`).
 - `proposal` in `contracts/incident_state.json` has only `action` and `target`. It has nowhere to put the key and
   value of `set_config`, so a person cannot yet approve a particular value (scenarios 2 and 4).

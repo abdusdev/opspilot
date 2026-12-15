@@ -7,11 +7,12 @@
 
 ## Run the service
 
-From this folder, with the telemetry MCP server and the API running:
+From this folder, with the telemetry and actions MCP servers and the API running:
 
 ```bash
 uvicorn agents.service:app --port 8000
 ```
 
 It reads the model settings from `.env`. `OPSPILOT_API_URL` is where the API is (default
-`http://127.0.0.1:4100`). An approved fix is not applied yet: the incident ends as `failed`.
+`http://127.0.0.1:4100`). With `actions-mcp` running (`ACTIONS_MCP_URL`), an approved fix is run, and after
+`VERIFY_WAIT_SECONDS` (75) the agents check the shop and the incident ends `resolved` or `fix_ineffective`.

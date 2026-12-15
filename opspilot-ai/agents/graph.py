@@ -1,3 +1,4 @@
+from agents.apply import apply_node
 from agents.investigator import investigator_node
 from agents.remediation import remediation_node
 from agents.root_cause import root_cause_node
@@ -37,19 +38,26 @@ def after_remediation(state: IncidentState) -> str:
     return END if state["status"] == "failed" else "approval"
 
 
+def after_approval(state: IncidentState) -> str:
+    # A rejected fix is never run.
+    return "apply" if state["status"] == "executing" else END
+
+
 graph_builder = StateGraph(IncidentState)
 graph_builder.add_node("triage", triage)
 graph_builder.add_node("investigator", investigator_node)
 graph_builder.add_node("root_cause", root_cause_node)
 graph_builder.add_node("remediation", remediation_node)
 graph_builder.add_node("approval", approval_node)
+graph_builder.add_node("apply", apply_node)
 
 graph_builder.add_edge(START, "triage")
 graph_builder.add_edge("triage", "investigator")
 graph_builder.add_edge("investigator", "root_cause")
 graph_builder.add_conditional_edges("root_cause", after_root_cause, ["remediation", END])
 graph_builder.add_conditional_edges("remediation", after_remediation, ["approval", END])
-graph_builder.add_edge("approval", END)
+graph_builder.add_conditional_edges("approval", after_approval, ["apply", END])
+graph_builder.add_edge("apply", END)
 
 graph = graph_builder.compile(checkpointer=MemorySaver())
 
@@ -75,7 +83,7 @@ if __name__ == "__main__":
 
         answer = input("Approve? (y/n): ").strip().lower()
         if answer == "y":
-            print(f"Would execute: {proposal['action']} on {proposal['target']}")
+            print(f"Running {proposal['action']} on {proposal['target']} ...")
             result = graph.invoke(Command(resume={"approved": True}), config)
         else:
             reason = input("Why reject this? ")

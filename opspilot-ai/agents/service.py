@@ -10,6 +10,7 @@ from typing import Literal
 import httpx
 from agents.graph import graph
 from fastapi import BackgroundTasks, FastAPI
+from langgraph.types import Command
 from pydantic import BaseModel
 
 API_URL = os.environ.get("OPSPILOT_API_URL", "http://127.0.0.1:4100")
@@ -40,10 +41,8 @@ def step(incident_id: int, agent: str, message: str) -> None:
     send("POST", incident_id, "steps", {"agent": agent, "message": message})
 
 
-def result(incident_id: int, status: str, summary: str | None = None) -> None:
-    send("PUT", incident_id, "result", {"status": status, "verification": None})
-    if summary:
-        logger.warning("Incident %s is %s: %s", incident_id, status, summary)
+def result(incident_id: int, status: str, verification: dict | None = None) -> None:
+    send("PUT", incident_id, "result", {"status": status, "verification": verification})
 
 
 def save(incident_id: int, agent: str, update: dict) -> None:
@@ -66,13 +65,16 @@ def save(incident_id: int, agent: str, update: dict) -> None:
         proposal = update["proposal"]
         step(incident_id, agent, f"Proposes {proposal['action']} on {proposal['target']}")
         send("PUT", incident_id, "proposal", proposal)
+    elif agent == "apply":
+        step(incident_id, "remediation", update["verification"]["summary"])
+        result(incident_id, update["status"], update["verification"])
 
 
-def investigate(state: dict) -> None:
-    incident_id = state["incident_id"]
+def run(incident_id: int, start) -> None:
+    """Runs the graph from its start, or on from the pause for approval, and sends on what each agent adds."""
     config = {"configurable": {"thread_id": f"incident-{incident_id}"}}
     try:
-        for chunk in graph.stream(state, config, stream_mode="updates"):
+        for chunk in graph.stream(start, config, stream_mode="updates"):
             for agent, update in chunk.items():
                 if agent != "__interrupt__":  # the pause for approval: the API now waits for a person
                     save(incident_id, agent, update)
@@ -80,6 +82,7 @@ def investigate(state: dict) -> None:
         # Without this the incident would stay "investigating" for ever. The name only: details may hold secrets.
         logger.exception("Investigation %s failed", incident_id)
         agent = (graph.get_state(config).next or ("triage",))[0]  # the one that was running
+        agent = "remediation" if agent == "apply" else agent
         step(incident_id, agent, f"The investigation stopped: {type(error).__name__}")
         result(incident_id, "failed")
 
@@ -87,7 +90,7 @@ def investigate(state: dict) -> None:
 @app.post("/investigations", status_code=202)
 def investigations(body: Investigation, background: BackgroundTasks) -> dict:
     state = {"incident_id": body.incident_id, "status": "detected", "question": body.question}
-    background.add_task(investigate, state)
+    background.add_task(run, body.incident_id, state)
     return {"incident_id": body.incident_id}
 
 
@@ -95,11 +98,6 @@ def investigations(body: Investigation, background: BackgroundTasks) -> dict:
 def decision(incident_id: int, body: Decision, background: BackgroundTasks) -> dict:
     # A rejected fix needs nothing more: the API has already saved it, and nothing is run.
     if body.decision == "approved":
-        background.add_task(not_applied, incident_id)
+        step(incident_id, "remediation", f"Approved by {body.by}. Running the fix, then checking the shop.")
+        background.add_task(run, incident_id, Command(resume={"approved": True}))
     return {"incident_id": incident_id}
-
-
-def not_applied(incident_id: int) -> None:
-    """Applying a fix is not built yet, so say so instead of leaving the incident "executing"."""
-    step(incident_id, "remediation", "Approved, but applying fixes is not built yet. Nothing was run.")
-    result(incident_id, "failed", "approved, but nothing can apply fixes yet")

@@ -27,7 +27,7 @@ TELEMETRY_MCP_URL = os.environ.get("TELEMETRY_MCP_URL", "http://127.0.0.1:8001/m
 MAX_TOOL_CALLS = 10  # following the calls down to payments takes a few more
 
 
-async def investigate(state: IncidentState) -> list[Evidence]:
+async def investigate(state: IncidentState, prompt: str = INVESTIGATOR_PROMPT) -> list[Evidence]:
     # Ask telemetry-mcp which tools it has. Each one comes back as a LangChain tool.
     client = MultiServerMCPClient(
         {"telemetry": {"url": TELEMETRY_MCP_URL, "transport": "streamable_http"}}
@@ -43,7 +43,7 @@ async def investigate(state: IncidentState) -> list[Evidence]:
 
     llm = get_llm().bind_tools(tools)
     messages = [
-        SystemMessage(INVESTIGATOR_PROMPT.format(triage=state["triage"])),
+        SystemMessage(prompt.format(triage=state["triage"], proposal=state.get("proposal"))),
         HumanMessage("Investigate this incident."),
     ]
 
@@ -66,6 +66,7 @@ async def investigate(state: IncidentState) -> list[Evidence]:
             messages.append(reply)
             # A real tool can refuse, e.g. an unknown service. The model sees why; it is not evidence.
             if reply.status == "error":
+                print(f"Tool {call['name']} failed: {reply.text}")  # so a failed run can be understood
                 continue
 
             evidence.append(
