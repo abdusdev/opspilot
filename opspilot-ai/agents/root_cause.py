@@ -6,8 +6,13 @@ from pydantic import BaseModel
 from rag.search import search_runbooks
 
 ROOT_CAUSE_PROMPT = """You are the Root Cause agent for OpsPilot, an incident-response assistant.
-A Triage agent identified the affected service and an Investigator agent already gathered evidence.
-Use the evidence and the runbook excerpt below to explain what is actually broken. Name the component
+A Triage agent guessed the affected service from an anomaly alert, before any evidence was gathered.
+Alerts can be false alarms. An Investigator agent then gathered evidence.
+
+First decide from the evidence whether something is really broken now. If latency, error rates and
+logs look normal, set problem_found to false. Do not trust the alert or the triage over the evidence.
+
+If something is broken, set problem_found to true and use the runbook excerpt below. Name the component
 at fault, explain why in plain language, list which evidence ids support your explanation, and say how
 confident you are.
 
@@ -20,6 +25,7 @@ Matching runbook section(s):
 
 
 class RootCauseOutput(BaseModel):
+    problem_found: bool
     component: str
     explanation: str
     evidence_ids: list[str]
@@ -37,6 +43,10 @@ def root_cause_node(state: IncidentState) -> IncidentState:
         triage=state["triage"], evidence=evidence, runbook_text=runbook_text
     )
     result: RootCauseOutput = llm.invoke(prompt)
+
+    if not result.problem_found:
+        # A false alarm: there is no root cause, and the graph stops here.
+        return {"status": "no_incident"}
 
     root_cause: RootCause = {
         "component": result.component,

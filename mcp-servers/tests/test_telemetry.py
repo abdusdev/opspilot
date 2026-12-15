@@ -154,6 +154,20 @@ def test_search_logs_groups_messages_that_differ_only_in_numbers():
     assert result["samples"][0]["trace_id"] == "a" * 32
 
 
+def test_search_logs_summary_quotes_the_reason_behind_a_commoner_request_line():
+    messages = ["POST /charges 500"] * 3 + ["Charge failed in payments v2: order 82566"] * 2
+    lines = [json.dumps({"level": "error", "message": message}) for message in messages]
+
+    def answer(request):
+        if request.url.path.endswith("query_range"):
+            values = [[str(int((NOW - n) * 1e9)), line] for n, line in enumerate(lines)]
+            return {"data": {"result": [{"stream": {}, "values": values}]}}
+        return vector(({}, len(lines)))
+
+    result = call(answer, "search_logs", {"service": "payments", "minutes": 5, "level": "error"})
+    assert '"Charge failed in payments v2: order N" (2x)' in result["summary"]
+
+
 def test_searched_text_cannot_change_the_log_query():
     query = log_query("orders", "", '"} | drop everything')
     assert query == '{service_name="orders"} |= "\\"} | drop everything"'

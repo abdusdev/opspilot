@@ -1,0 +1,74 @@
+{
+  "incident_id": 1,
+  "status": "awaiting_approval",
+  "signal": {
+    "service": "gateway",
+    "anomaly_score": 0.9,
+    "window_start": "2026-12-14T17:01:13Z"
+  },
+  "ml_hint": {
+    "label": "unknown",
+    "probability": 0.5
+  },
+  "triage": {
+    "service": "gateway",
+    "severity": "medium",
+    "type": "unknown"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "list_services",
+      "summary": "gateway calls orders and shop-db; orders calls payments and shop-db; payments calls redis."
+    },
+    {
+      "id": "E2",
+      "tool": "get_latency",
+      "summary": "gateway p95 latency is 10000 ms over the last 5 min; 30 min earlier it was 10000 ms."
+    },
+    {
+      "id": "E3",
+      "tool": "get_error_rate",
+      "summary": "gateway failed 1204 of 4111 requests (29.3%) in the last 5 min; 30 min earlier: 95.4%."
+    },
+    {
+      "id": "E4",
+      "tool": "get_error_rate",
+      "summary": "orders failed 1281 of 4122 requests (31.1%) in the last 5 min; 30 min earlier: 93.8%."
+    },
+    {
+      "id": "E5",
+      "tool": "get_error_rate",
+      "summary": "payments failed 794 of 3706 requests (21.4%) in the last 5 min; 30 min earlier: 93.6%."
+    },
+    {
+      "id": "E6",
+      "tool": "get_redis_latency",
+      "summary": "Redis p95 latency is 152 ms over the last 5 min, with 0 failed commands; 30 min earlier it was 4864 ms."
+    },
+    {
+      "id": "E7",
+      "tool": "search_logs",
+      "summary": "1726 error log lines in payments in the last 5 min. Most common: \"POST /charges N\" (500x), \"Charge failed in payments v2: unreadable card processor response for order N\" (500x). Common messages and samples come from the newest 1000."
+    }
+  ],
+  "root_cause": {
+    "component": "payments",
+    "explanation": "The payments service is failing due to issues with card processor responses, as indicated by the error logs. While Redis latency has significantly improved compared to 30 minutes ago, the payments service is currently logging 1,726 errors related to unreadable card processor responses, which is causing a 21.4% error rate and cascading failures in the orders and gateway services.",
+    "evidence_ids": [
+      "E3",
+      "E4",
+      "E5",
+      "E6",
+      "E7"
+    ],
+    "confidence": "high"
+  },
+  "proposal": {
+    "action": "rollback_service",
+    "target": "payments",
+    "reason": "The payments service is experiencing a 21.4% error rate due to unreadable card processor responses, as identified in the root cause analysis (E3, E4, E5, E6, E7). Rolling back the service is the standard remediation for deployment-related failures causing cascading errors.",
+    "risk": "medium",
+    "idempotency_key": "incident-1:rollback_service:payments"
+  }
+}

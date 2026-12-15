@@ -1,0 +1,50 @@
+{
+  "incident_id": 1,
+  "status": "no_incident",
+  "signal": {
+    "service": "gateway",
+    "anomaly_score": 0.9,
+    "window_start": "2026-12-14T15:45:22Z"
+  },
+  "ml_hint": {
+    "label": "unknown",
+    "probability": 0.5
+  },
+  "triage": {
+    "service": "gateway",
+    "severity": "medium",
+    "type": "unknown"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "tool": "get_latency",
+      "summary": "gateway p95 latency is 466 ms over the last 5 min; 30 min earlier it was no data."
+    },
+    {
+      "id": "E2",
+      "tool": "get_error_rate",
+      "summary": "gateway failed 0 of 4501 requests (0.0%) in the last 5 min; 30 min earlier: no requests."
+    },
+    {
+      "id": "E3",
+      "tool": "get_slow_traces",
+      "summary": "The slowest of 200 recent traces through gateway took 299 ms, 170 ms of it in orders \"pg.query:SELECT shop\"."
+    },
+    {
+      "id": "E4",
+      "tool": "get_db_pool",
+      "summary": "orders is using 3 of 20 database connections with 0 requests waiting (most waiting in the last 5 min: 0)."
+    },
+    {
+      "id": "E5",
+      "tool": "search_logs",
+      "summary": "0 warn log lines in orders in the last 5 min."
+    },
+    {
+      "id": "E6",
+      "tool": "search_logs",
+      "summary": "0 error log lines in orders in the last 5 min."
+    }
+  ]
+}

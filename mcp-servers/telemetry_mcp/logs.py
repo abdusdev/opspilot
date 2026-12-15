@@ -38,7 +38,8 @@ def _parse(line: str) -> dict:
 
 def _shape(message: str) -> str:
     """The message with ids and numbers removed, so "order 12" and "order 13" count together."""
-    return re.sub(r"\d+", "N", message)
+    # A number glued to a letter is part of a name, such as the release "v2", and stays.
+    return re.sub(r"(?<![A-Za-z0-9])\d+", "N", message)
 
 
 async def search_logs(
@@ -56,7 +57,9 @@ async def search_logs(
         wanted += f' containing "{text}"'
     summary = f"{count} {wanted} in {service} in the last {minutes} min."
     if common:
-        summary += f' Most common: "{common[0][0]}" ({common[0][1]}x).'
+        # All of them: the commonest is often a plain request line, and the reason comes after it.
+        quoted = ", ".join(f'"{message}" ({number}x)' for message, number in common)
+        summary += f" Most common: {quoted}."
     if count > len(entries):
         summary += f" Common messages and samples come from the newest {len(entries)}."
     return {
