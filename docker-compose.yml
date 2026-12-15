@@ -208,6 +208,27 @@ services:
       - loki
     restart: unless-stopped
 
+  # For people to look at. Nothing depends on it, and it does not start with the shop:
+  # docker compose --profile dashboards up -d grafana
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: ["dashboards"]
+    environment:
+      # "admin" is Grafana's own default, and the port is only open on this computer. Set a real one in .env.
+      # (A required variable here would stop every docker compose command for anyone who has not set it.)
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3002}:3000"
+    restart: unless-stopped
+
   # The load script. `docker compose up` does not start it: use `docker compose run --rm k6`.
   # It has no depends_on on purpose, because that could recreate a service and switch a fault off.
   k6:
@@ -226,3 +247,4 @@ volumes:
   shop-db-data:
   prometheus-data:
   otel-data:
+  grafana-data:
