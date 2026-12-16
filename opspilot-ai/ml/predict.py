@@ -21,8 +21,10 @@ def detect(table: pd.DataFrame, iso: IsolationForest, config: dict) -> pd.Series
     """True for each row that looks unhealthy."""
     values = table[config["features"]]
     strange = -iso.score_samples(values) > config["iso_threshold"]
+    limits = config["symptom_limits"]
+    symptom = (values[list(limits)] > pd.Series(limits)).any(axis=1)
     failing = values[config["error_cols"]].max(axis=1) > config["error_rule_limit"]
-    return failing | strange
+    return failing | (strange & symptom)
 
 
 def check_table(table: pd.DataFrame, features: list[str]) -> pd.DataFrame:
