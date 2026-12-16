@@ -8,6 +8,10 @@ load_dotenv()
 
 def get_llm():
     provider = os.environ["LLM_PROVIDER"]
+    if provider == "fake":  # no key needed: fixed rules, only for testing the whole chain
+        from agents.stand_in import StandInModel
+
+        return StandInModel()
     model = os.environ["LLM_MODEL"]
     return init_chat_model(model, model_provider=provider, temperature=0)
 
