@@ -25,9 +25,9 @@ def _import_graph() -> Any:
         from agents.graph import graph
         from agents.remediation import ProposalOutput
         from agents.root_cause import RootCauseOutput
-        from agents.triage import TriageOutput
+        from agents.triage import TriageOutput, triage
 
-        return graph, TriageOutput, RootCauseOutput, ProposalOutput
+        return graph, triage, TriageOutput, RootCauseOutput, ProposalOutput
 
 
 class FakeStructuredLLM:
@@ -73,7 +73,7 @@ class FakeInvestigatorLLM:
 
 
 def test_graph_wiring_adds_each_agents_state() -> None:
-    graph, TriageOutput, RootCauseOutput, ProposalOutput = _import_graph()
+    graph, triage_fn, TriageOutput, RootCauseOutput, ProposalOutput = _import_graph()
 
     triage_llm = FakeStructuredLLM(
         TriageOutput(severity="high", type="latency", service="payments")
@@ -98,7 +98,7 @@ def test_graph_wiring_adds_each_agents_state() -> None:
     )
 
     with (
-        patch("agents.triage.get_llm", return_value=triage_llm),
+        patch.dict(triage_fn.__globals__, {"get_llm": lambda: triage_llm}),
         patch("agents.investigator.MultiServerMCPClient", return_value=FakeMCPClient()),
         patch("agents.investigator.get_llm", return_value=FakeInvestigatorLLM()),
         patch("agents.root_cause.search_runbooks", return_value=[]),
