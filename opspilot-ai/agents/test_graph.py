@@ -1,11 +1,13 @@
-"""Unit tests for agents.state and agents.graph wiring."""
+"""Unit tests for agents.state and agents.graph wiring with a fake LLM."""
 
+import json
 import sys
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 
-def _import_graph():
+def _import_graph() -> Any:
     fake_st = ModuleType("sentence_transformers")
     fake_st.SentenceTransformer = lambda _name: None  # type: ignore[attr-defined]
     fake_pgvector = ModuleType("pgvector")
@@ -25,35 +27,93 @@ def _import_graph():
         return graph
 
 
+class FakeStructuredLLM:
+    def __init__(self, output: Any) -> None:
+        self._output = output
+
+    def with_structured_output(self, _schema: type) -> "FakeStructuredLLM":
+        return self
+
+    def invoke(self, _prompt: str) -> Any:
+        return self._output
+
+
+class FakeInvestigatorTool:
+    name = "get_metrics"
+
+    def __init__(self) -> None:
+        self.args_schema = {"properties": {"service": {"type": "string"}}}
+
+    async def ainvoke(self, _call: dict) -> SimpleNamespace:
+        return SimpleNamespace(status="ok", text=json.dumps({"summary": "slow"}))
+
+
+class FakeMCPClient:
+    async def get_tools(self) -> list[FakeInvestigatorTool]:
+        return [FakeInvestigatorTool()]
+
+
+class FakeInvestigatorLLM:
+    def __init__(self) -> None:
+        self._calls = 0
+
+    def bind_tools(self, _tools: list) -> "FakeInvestigatorLLM":
+        return self
+
+    async def ainvoke(self, _messages: list) -> SimpleNamespace:
+        self._calls += 1
+        if self._calls == 1:
+            return SimpleNamespace(
+                tool_calls=[{"name": "get_metrics", "args": {}, "id": "1"}]
+            )
+        return SimpleNamespace(tool_calls=[])
+
+
 def test_graph_wiring_adds_each_agents_state() -> None:
     graph = _import_graph()
-    triage_out = {"triage": {"severity": "high", "type": "latency", "service": "payments"}}
-    inv_out = {"evidence": [{"id": "E1", "tool": "get_metrics", "summary": "slow"}]}
-    rc_out = {"status": "investigating", "root_cause": {"explanation": "redis timeout"}}
-    rem_out = {
-        "status": "awaiting_approval",
-        "proposal": {
-            "action": "restart_container",
-            "target": "redis",
-            "reason": "timeout",
-            "risk": "low",
-            "idempotency_key": "incident-99:restart_container:redis",
-        },
-    }
+    from agents.remediation import ProposalOutput
+    from agents.root_cause import RootCauseOutput
+    from agents.triage import TriageOutput
+
+    triage_llm = FakeStructuredLLM(
+        TriageOutput(severity="high", type="latency", service="payments")
+    )
+    rc_llm = FakeStructuredLLM(
+        RootCauseOutput(
+            no_incident=False,
+            summary="redis timeout",
+            explanation="redis timed out",
+            runbook="redis.md",
+        )
+    )
+    rem_llm = FakeStructuredLLM(
+        ProposalOutput(
+            action="restart_container",
+            target="redis",
+            reason="timeout",
+            risk="low",
+        )
+    )
 
     with (
-        patch("agents.graph.triage", return_value=triage_out),
-        patch("agents.graph.investigator_node", return_value=inv_out),
-        patch("agents.graph.root_cause_node", return_value=rc_out),
-        patch("agents.graph.remediation_node", return_value=rem_out),
+        patch("agents.triage.get_llm", return_value=triage_llm),
+        patch("agents.investigator.MultiServerMCPClient", return_value=FakeMCPClient()),
+        patch("agents.investigator.get_llm", return_value=FakeInvestigatorLLM()),
+        patch("agents.root_cause.search_runbooks", return_value=[]),
+        patch("agents.root_cause.get_llm", return_value=rc_llm),
+        patch("agents.remediation.get_llm", return_value=rem_llm),
     ):
         config = {"configurable": {"thread_id": "test-incident-99"}}
-        initial = {"incident_id": 99, "status": "detected", "signal": {"service": "payments"}}
+        initial = {
+            "incident_id": 99,
+            "status": "detected",
+            "signal": {"service": "payments"},
+        }
         list(graph.stream(initial, config, stream_mode="updates"))
         state = graph.get_state(config).values
 
     assert state["triage"]["service"] == "payments"
     assert len(state["evidence"]) == 1
-    assert state["root_cause"]["explanation"] == "redis timeout"
+    assert state["root_cause"]["explanation"] == "redis timed out"
     assert state["proposal"]["action"] == "restart_container"
     assert state["status"] == "awaiting_approval"
