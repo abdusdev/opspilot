@@ -46,5 +46,6 @@ named the same fault for 30 seconds in a row, it prints `INCIDENT` and the body 
 ## Limits
 
 - The models know only these four faults, at the load used in the chaos runs (20 requests per second).
-  With other traffic, or on a much slower machine, a healthy shop can look like an anomaly.
-- The API does not exist yet, so the incident is only printed.
+- A row is unhealthy when more than 5% of requests fail, or when the Isolation Forest finds it unusual **and** there
+  is a symptom: a p95 above 0.75 s or requests waiting for a database connection. A healthy shop on a busy computer
+  is unusual to the forest but shows no symptom. A fault that stays under all of these is not detected.

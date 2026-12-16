@@ -42,3 +42,22 @@ def test_each_class_is_recognised(models, rows):
 def test_bad_tables_are_rejected(models, rows, break_table, message):
     with pytest.raises(ValueError, match=message):
         predict(break_table(rows), models)
+
+
+# The slowest healthy readings seen on a busy computer: unlike anything in training, and still healthy.
+BUSY_BUT_HEALTHY = {
+    "gateway_avg_seconds": 0.231,
+    "gateway_p95_seconds": 0.653,
+    "orders_avg_seconds": 0.216,
+    "orders_p95_seconds": 0.475,
+    "payments_p95_seconds": 0.0237,
+    "redis_avg_seconds": 0.0025,
+    "gateway_cpu": 0.18,
+    "orders_cpu": 0.30,
+}
+
+
+def test_a_healthy_shop_on_a_busy_computer_is_not_an_anomaly(models, rows):
+    healthy = rows[rows["answer"] == "normal"].assign(**BUSY_BUT_HEALTHY)
+
+    assert not predict(healthy, models)["Is_Anomaly"].any()
