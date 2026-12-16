@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { ApiError, approveFix, rejectFix } from '@/lib/api';
-import { actionPhrase } from '@/lib/proposal';
+import { actionPhrase, settingText } from '@/lib/proposal';
 import { sendOnce } from '@/lib/send-once';
 import type { Proposal } from '@/lib/types';
 import { ConfirmDialog } from './confirm-dialog';
@@ -29,6 +29,7 @@ export function Decision({ id, proposal, onDecided }: Props) {
   // One guard for both choices: an incident is decided once.
   const [decide] = useState(() => sendOnce((send: () => Promise<void>) => send()));
   const reasonId = useId();
+  const setting = settingText(proposal);
 
   const open = (choice: Choice | null) => {
     setAsking(choice);
@@ -79,8 +80,14 @@ export function Decision({ id, proposal, onDecided }: Props) {
           {...dialog}
         >
           <p>
-            Approving runs <code>{proposal.action}</code> on <code>{proposal.target}</code> now. The risk is rated{' '}
-            {proposal.risk}.
+            Approving runs <code>{proposal.action}</code> on <code>{proposal.target}</code>
+            {setting && (
+              <>
+                {' '}
+                with <code>{setting}</code>
+              </>
+            )}{' '}
+            now. The risk is rated {proposal.risk}.
           </p>
         </ConfirmDialog>
       )}

@@ -54,6 +54,9 @@ export interface Proposal {
   reason: string;
   risk: Level;
   idempotency_key: string;
+  /** Only for set_config: the setting and its new value (see contracts/api_endpoints.md). */
+  key?: string | null;
+  value?: string | null;
 }
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
