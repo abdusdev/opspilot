@@ -23,8 +23,11 @@ def _import_graph() -> Any:
         },
     ):
         from agents.graph import graph
+        from agents.remediation import ProposalOutput
+        from agents.root_cause import RootCauseOutput
+        from agents.triage import TriageOutput
 
-        return graph
+        return graph, TriageOutput, RootCauseOutput, ProposalOutput
 
 
 class FakeStructuredLLM:
@@ -70,10 +73,7 @@ class FakeInvestigatorLLM:
 
 
 def test_graph_wiring_adds_each_agents_state() -> None:
-    graph = _import_graph()
-    from agents.remediation import ProposalOutput
-    from agents.root_cause import RootCauseOutput
-    from agents.triage import TriageOutput
+    graph, TriageOutput, RootCauseOutput, ProposalOutput = _import_graph()
 
     triage_llm = FakeStructuredLLM(
         TriageOutput(severity="high", type="latency", service="payments")
