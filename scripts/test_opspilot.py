@@ -32,7 +32,7 @@ def test_placeholders_and_docker_only_addresses_are_replaced() -> None:
     assert len(values["LOAD_TEST_TOKEN"]) == 64
 
 
-def test_setup_trains_the_models_after_installing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_setup_does_its_steps_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
     done = []
     monkeypatch.setattr(opspilot, "write_env", lambda: done.append("env"))
     monkeypatch.setattr(opspilot, "run", lambda *command, cwd=None: done.append(" ".join(map(str, command[1:]))))
@@ -40,8 +40,9 @@ def test_setup_trains_the_models_after_installing(monkeypatch: pytest.MonkeyPatc
     opspilot.setup()
 
     assert done[0] == "env"
-    assert "pip install" in done[-2]
-    assert done[-1] == "-m ml.train"
+    order = ["pip install", "-m ml.train", "up --detach --wait opspilot-db", "-m rag.ingest"]
+    positions = [next(i for i, command in enumerate(done) if step in command) for step in order]
+    assert positions == sorted(positions)
 
 
 def test_the_requirement_files_exist() -> None:
