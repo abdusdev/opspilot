@@ -12,14 +12,15 @@ from langchain_core.messages import AIMessage, ToolMessage
 NOTE = "[stand-in model, not a real AI]"
 SERVICES = ("payments", "orders", "gateway", "redis", "web")
 
-# The same checks every time, one tool call per turn.
+# The same checks every time, one tool call per turn. They look back one minute only: the rules cannot tell an
+# earlier fault from the present one, as a model reading the times could.
 PLAN = [
-    ("get_error_rate", {"service": "gateway", "minutes": 5}),
-    ("get_error_rate", {"service": "payments", "minutes": 5}),
-    ("get_redis_latency", {"minutes": 5}),
+    ("get_error_rate", {"service": "gateway", "minutes": 1}),
+    ("get_error_rate", {"service": "payments", "minutes": 1}),
+    ("get_redis_latency", {"minutes": 1}),
     ("get_db_pool", {"service": "orders"}),
-    ("get_latency", {"service": "orders", "minutes": 5}),
-    ("search_logs", {"service": "payments", "level": "error", "minutes": 5}),
+    ("get_latency", {"service": "orders", "minutes": 1}),
+    ("search_logs", {"service": "payments", "level": "error", "minutes": 1}),
 ]
 
 # component -> the fix for it
@@ -50,7 +51,8 @@ def diagnose(evidence: list[dict]) -> str | None:
     text = "\n".join(item["summary"] for item in evidence)
     pool = re.search(r"orders is using \d+ of (\d+) database connections", text)
     logs = "\n".join(line for line in text.splitlines() if "log lines in payments" in line)
-    if number(r"with (\d+) failed commands", text) > 0 or "redis" in logs.lower():
+    # A stray failed command or two is normal after another fault; a Redis fault fails hundreds.
+    if number(r"with (\d+) failed commands", text) >= 10 or "redis timeout" in logs.lower():
         return "redis"
     if pool and int(pool.group(1)) < 10:
         return "orders DB pool"

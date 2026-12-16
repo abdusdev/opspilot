@@ -23,7 +23,7 @@ def check_fix(
     detect_fn: Callable[[Any, Any, dict[str, Any]], Any] | None = None,
     load_model_fn: Callable[[], tuple[Any, dict[str, Any]]] | None = None,
 ) -> str:
-    """Wait 60s, take 3 readings 10s apart, and report resolved/fix_ineffective/failed."""
+    """Wait 60s, take 3 readings 30s apart, and report resolved/fix_ineffective/failed."""
     if read_row_fn is None:
         from ml.detector import read_row
 
@@ -46,7 +46,7 @@ def check_fix(
     healthy = 0
     for idx in range(3):
         if idx > 0:
-            sleep_fn(10)
+            sleep_fn(30)  # each reading covers 30s, so one short slow spell cannot spoil two of them
         row = read_row_fn()
         rows.append(row)
         unhealthy = bool(detect_fn(row, iso, config).iloc[0])
