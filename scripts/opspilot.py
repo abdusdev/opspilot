@@ -1,6 +1,8 @@
-"""Set up OpsPilot on this computer. From the repository root:
+"""Set up and run OpsPilot on this computer. From the repository root:
 
-    python scripts/opspilot.py setup
+    python scripts/opspilot.py setup      once, and after pulling new code
+    python scripts/opspilot.py start      everything; add --stand-in to try it without a Google key
+    python scripts/opspilot.py stop
 
 It needs Python 3.11 or newer and Docker.
 """
@@ -11,6 +13,8 @@ import secrets
 import subprocess
 import sys
 from pathlib import Path
+
+import running
 
 ROOT = Path(__file__).resolve().parent.parent
 AI_DIR = ROOT / "opspilot-ai"
@@ -91,11 +95,28 @@ def setup() -> None:
     load_runbooks()
 
 
+def start(stand_in: bool) -> None:
+    env_file = ROOT / ".env"
+    if not PYTHON.exists() or not env_file.exists():
+        sys.exit("Run this first: python scripts/opspilot.py setup")
+    if not stand_in and settings_in(env_file.read_text(encoding="utf-8")).get("GOOGLE_API_KEY", "") in NOT_SET:
+        print("There is no GOOGLE_API_KEY in .env, so investigations will fail. Add it, or use --stand-in.")
+    running.start(PYTHON, stand_in)
+    print("\nDashboard: http://localhost:3001   Shop: http://localhost:3000")
+    print(f"Logs: {running.RUN_DIR}   Stop: python scripts/opspilot.py stop")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["setup"])
-    parser.parse_args()
-    setup()
+    parser.add_argument("command", choices=["setup", "start", "stop"])
+    parser.add_argument("--stand-in", action="store_true", help="fixed rules instead of the language model")
+    arguments = parser.parse_args()
+    if arguments.command == "setup":
+        setup()
+    elif arguments.command == "start":
+        start(arguments.stand_in)
+    else:
+        running.stop()
 
 
 if __name__ == "__main__":
