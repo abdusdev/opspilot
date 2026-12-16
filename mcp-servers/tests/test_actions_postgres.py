@@ -46,7 +46,7 @@ class FakeConnection:
 
 def test_approval_found() -> None:
     conn = FakeConnection(row=("approved", "restart_container", "redis", None, None))
-    store = PostgresAuditStore("postgresql://fake", connect=lambda _: conn)
+    store = PostgresAuditStore("postgresql://fake", connect=lambda *_, **__: conn)
 
     result = asyncio.run(store.approval("key-1"))
 
@@ -62,7 +62,7 @@ def test_approval_found() -> None:
 
 def test_approval_missing() -> None:
     conn = FakeConnection(row=None)
-    store = PostgresAuditStore("postgresql://fake", connect=lambda _: conn)
+    store = PostgresAuditStore("postgresql://fake", connect=lambda *_, **__: conn)
 
     result = asyncio.run(store.approval("missing-key"))
 
@@ -73,7 +73,7 @@ def test_approval_rejected() -> None:
     conn = FakeConnection(
         row=("rejected", "set_config", "orders", "DB_POOL_MAX", "20")
     )
-    store = PostgresAuditStore("postgresql://fake", connect=lambda _: conn)
+    store = PostgresAuditStore("postgresql://fake", connect=lambda *_, **__: conn)
 
     result = asyncio.run(store.approval("key-2"))
 
@@ -89,13 +89,13 @@ def test_approval_rejected() -> None:
 def test_completed_found_and_missing() -> None:
     expected = {"status": "restarted", "target": "redis"}
     conn_found = FakeConnection(row=(expected,))
-    store_found = PostgresAuditStore("postgresql://fake", connect=lambda _: conn_found)
+    store_found = PostgresAuditStore("postgresql://fake", connect=lambda *_, **__: conn_found)
 
     assert asyncio.run(store_found.completed("key-1")) == expected
 
     conn_missing = FakeConnection(row=None)
     store_missing = PostgresAuditStore(
-        "postgresql://fake", connect=lambda _: conn_missing
+        "postgresql://fake", connect=lambda *_, **__: conn_missing
     )
 
     assert asyncio.run(store_missing.completed("key-1")) is None
@@ -103,7 +103,7 @@ def test_completed_found_and_missing() -> None:
 
 def test_record_inserts_row_and_commits() -> None:
     conn = FakeConnection()
-    store = PostgresAuditStore("postgresql://fake", connect=lambda _: conn)
+    store = PostgresAuditStore("postgresql://fake", connect=lambda *_, **__: conn)
     entry = Entry(
         tool="restart_container",
         arguments={"target": "redis", "idempotency_key": "key-1"},
@@ -129,7 +129,7 @@ def test_record_inserts_row_and_commits() -> None:
 
 def test_record_without_idempotency_key_or_result() -> None:
     conn = FakeConnection()
-    store = PostgresAuditStore("postgresql://fake", connect=lambda _: conn)
+    store = PostgresAuditStore("postgresql://fake", connect=lambda *_, **__: conn)
     entry = Entry(
         tool="get_container_status",
         arguments={"target": "redis"},
