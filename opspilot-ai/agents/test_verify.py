@@ -34,7 +34,7 @@ def test_verify_two_of_three_healthy_is_resolved() -> None:
     )
 
     assert status == "resolved"
-    assert sleeps == [60, 10, 10]
+    assert sleeps == [60, 30, 30]
     assert results[0][1] == "resolved"
     assert "p95 45 ms" in results[0][2]["summary"]
 

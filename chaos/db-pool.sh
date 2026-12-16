@@ -13,7 +13,8 @@ export SLOW_QUERY_ENABLED="$slow_query"
 
 case "$1" in
   on)
-    DB_POOL_MAX=2 docker compose up -d --no-deps --wait orders
+    # No --wait: with 2 connections under load orders can fail its own health check, which is the fault working.
+    DB_POOL_MAX=2 docker compose up -d --no-deps orders
     echo "Database pool is now 2."
     ;;
   off)
