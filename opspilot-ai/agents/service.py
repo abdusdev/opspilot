@@ -8,9 +8,10 @@ import os
 from typing import Literal
 
 import httpx
-from agents.graph import graph
 from fastapi import BackgroundTasks, FastAPI
 from pydantic import BaseModel
+
+from agents.graph import graph
 
 API_URL = os.environ.get("OPSPILOT_API_URL", "http://127.0.0.1:4100")
 app = FastAPI()
@@ -122,6 +123,7 @@ def decision(incident_id: int, body: Decision, background: BackgroundTasks) -> d
 
 def apply_fix(incident_id: int, idempotency_key: str) -> None:
     from .execute import run_fix
+    from .verify import check_fix
 
     config = {"configurable": {"thread_id": f"incident-{incident_id}"}}
     proposal = graph.get_state(config).values.get("proposal")
@@ -132,10 +134,15 @@ def apply_fix(incident_id: int, idempotency_key: str) -> None:
             verification={"checked_at": "", "summary": "No proposal found for incident"},
         )
         return
-    run_fix(
+    applied = run_fix(
         incident_id,
         proposal,
         idempotency_key,
         step_fn=step,
         result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
     )
+    if applied:
+        check_fix(
+            incident_id,
+            result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
+        )

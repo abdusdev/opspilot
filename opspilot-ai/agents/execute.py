@@ -60,7 +60,7 @@ def run_fix(
     try:
         tool_name, args = tool_call(proposal, idempotency_key)
         call_tool(tool_name, args)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         reason = str(error) or type(error).__name__
         step_fn(incident_id, "remediation", f"Fix failed: {reason}")
         result_fn(
