@@ -6,6 +6,8 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
+from langgraph.errors import GraphInterrupt
+
 
 def _import_graph() -> Any:
     fake_st = ModuleType("sentence_transformers")
@@ -111,7 +113,10 @@ def test_graph_wiring_adds_each_agents_state() -> None:
             "status": "detected",
             "signal": {"service": "payments"},
         }
-        list(graph.stream(initial, config, stream_mode="updates"))
+        try:
+            list(graph.stream(initial, config, stream_mode="updates"))
+        except GraphInterrupt:
+            pass
         state = graph.get_state(config).values
 
     assert state["triage"]["service"] == "payments"
