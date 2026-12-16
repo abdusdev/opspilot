@@ -1,11 +1,32 @@
 """Unit tests for agents.state and agents.graph wiring."""
 
+import sys
+from types import ModuleType
 from unittest.mock import patch
 
-from agents.graph import graph
+
+def _import_graph():
+    fake_st = ModuleType("sentence_transformers")
+    fake_st.SentenceTransformer = lambda _name: None  # type: ignore[attr-defined]
+    fake_pgvector = ModuleType("pgvector")
+    fake_pgvector_psycopg = ModuleType("pgvector.psycopg")
+    fake_pgvector_psycopg.register_vector = lambda _conn: None  # type: ignore[attr-defined]
+
+    with patch.dict(
+        sys.modules,
+        {
+            "sentence_transformers": fake_st,
+            "pgvector": fake_pgvector,
+            "pgvector.psycopg": fake_pgvector_psycopg,
+        },
+    ):
+        from agents.graph import graph
+
+        return graph
 
 
 def test_graph_wiring_adds_each_agents_state() -> None:
+    graph = _import_graph()
     triage_out = {"triage": {"severity": "high", "type": "latency", "service": "payments"}}
     inv_out = {"evidence": [{"id": "E1", "tool": "get_metrics", "summary": "slow"}]}
     rc_out = {"status": "investigating", "root_cause": {"explanation": "redis timeout"}}
