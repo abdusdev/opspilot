@@ -5,6 +5,7 @@ From opspilot-ai/: uvicorn agents.service:app --port 8000
 
 import logging
 import os
+from datetime import UTC, datetime
 from typing import Literal
 
 import httpx
@@ -141,7 +142,18 @@ def apply_fix(incident_id: int, idempotency_key: str) -> None:
         result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
     )
     if applied:
-        check_fix(
-            incident_id,
-            result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
-        )
+        try:
+            check_fix(
+                incident_id,
+                result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
+            )
+        except Exception as error:  # noqa: BLE001
+            reason = str(error) or type(error).__name__
+            result(
+                incident_id,
+                "failed",
+                verification={
+                    "checked_at": datetime.now(UTC).isoformat(),
+                    "summary": f"Verification failed: {reason}",
+                },
+            )

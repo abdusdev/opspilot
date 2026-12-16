@@ -10,8 +10,8 @@ def _summarize(rows: list[Any]) -> str:
     """Format gateway error rate and p95 latency from the collected metric rows."""
     last = rows[-1].iloc[0]
     err = float(last.get("gateway_error_rate", 0.0))
-    p95 = float(last.get("gateway_p95_ms", 0.0))
-    return f"gateway error rate {err:.2%}, p95 {p95:.0f} ms"
+    p95_ms = float(last.get("gateway_p95_seconds", 0.0)) * 1000
+    return f"gateway error rate {err:.2%}, p95 {p95_ms:.0f} ms"
 
 
 def check_fix(

@@ -6,13 +6,13 @@ import pandas as pd
 from agents.verify import check_fix
 
 
-def _row(rps: float = 10.0, err: float = 0.01, p95: float = 45.0) -> pd.DataFrame:
+def _row(rps: float = 10.0, err: float = 0.01, p95_s: float = 0.045) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
                 "gateway_requests_per_sec": rps,
                 "gateway_error_rate": err,
-                "gateway_p95_ms": p95,
+                "gateway_p95_seconds": p95_s,
             }
         ]
     )
@@ -47,7 +47,7 @@ def test_verify_one_of_three_healthy_is_fix_ineffective() -> None:
         2,
         result_fn=lambda iid, st, ver: results.append((iid, st, ver)),
         sleep_fn=lambda _s: None,
-        read_row_fn=lambda: _row(err=0.25, p95=1200.0),
+        read_row_fn=lambda: _row(err=0.25, p95_s=1.2),
         detect_fn=lambda _r, _i, _c: next(outcomes),
         load_model_fn=lambda: (None, {}),
     )
