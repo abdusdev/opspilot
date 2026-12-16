@@ -83,20 +83,12 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first commit. Short version:
 3. Open a pull request, CI must pass, one teammate must approve.
 4. Squash and merge. Never push directly to `main`.
 
-## Running locally (once the stack exists)
+## Running locally
 
 ```bash
-cp .env.example .env      # add your LLM API key
-make up                   # start all containers
-make chaos SCENARIO=redis # break something
-make reset                # remove all faults
-make down                 # stop everything
+python scripts/opspilot.py setup   # once
+python scripts/opspilot.py start   # everything
+python scripts/opspilot.py stop
 ```
 
-Needs Docker Desktop with about 8 GB of free RAM.
-
-### Ports (localhost only)
-
-- `dashboard`: `http://127.0.0.1:3001`
-- `opspilot-api`: `http://127.0.0.1:4100`
-- `opspilot-db` (Postgres + pgvector): `127.0.0.1:5433`
+The full guide, with the keys you need, the faults and the ports, is [docs/run-everything.md](docs/run-everything.md).
