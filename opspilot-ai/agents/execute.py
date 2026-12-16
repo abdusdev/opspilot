@@ -6,8 +6,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from langchain_mcp_adapters.client import MultiServerMCPClient
-
 ACTIONS_MCP_URL = os.environ.get("ACTIONS_MCP_URL", "http://127.0.0.1:8003/mcp")
 
 
@@ -30,6 +28,8 @@ def tool_call(proposal: dict[str, Any], idempotency_key: str) -> tuple[str, dict
 
 
 async def _call_mcp_async(tool_name: str, args: dict[str, Any]) -> Any:
+    from langchain_mcp_adapters.client import MultiServerMCPClient
+
     client = MultiServerMCPClient(
         {"actions": {"url": ACTIONS_MCP_URL, "transport": "streamable_http"}}
     )

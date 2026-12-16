@@ -5,9 +5,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from ml.detector import load_model, read_row
-from ml.predict import detect
-
 
 def _summarize(rows: list[Any]) -> str:
     """Format gateway error rate and p95 latency from the collected metric rows."""
@@ -22,11 +19,26 @@ def check_fix(
     *,
     result_fn: Callable[[int, str, dict[str, Any]], None],
     sleep_fn: Callable[[float], None] = time.sleep,
-    read_row_fn: Callable[[], Any] = read_row,
-    detect_fn: Callable[[Any, Any, dict[str, Any]], Any] = detect,
-    load_model_fn: Callable[[], tuple[Any, dict[str, Any]]] = load_model,
+    read_row_fn: Callable[[], Any] | None = None,
+    detect_fn: Callable[[Any, Any, dict[str, Any]], Any] | None = None,
+    load_model_fn: Callable[[], tuple[Any, dict[str, Any]]] | None = None,
 ) -> str:
     """Wait 60s, take 3 readings 10s apart, and report resolved/fix_ineffective/failed."""
+    if read_row_fn is None:
+        from ml.detector import read_row
+
+        read_row_fn = read_row
+    if detect_fn is None:
+        from ml.predict import detect
+
+        detect_fn = detect
+    if load_model_fn is None:
+        from ml.predict import load_models
+
+        def load_model_fn() -> tuple[Any, dict[str, Any]]:
+            iso, _forest, config = load_models()
+            return iso, config
+
     sleep_fn(60)
     iso, config = load_model_fn()
 
