@@ -20,8 +20,9 @@ REQUIREMENTS = [AI_DIR / "requirements.txt", AI_DIR / "ml" / "requirements.txt",
 
 # Secrets that only this computer needs, so they can be made up here.
 LOCAL_SECRETS = ("SESSION_SECRET", "LOAD_TEST_TOKEN", "DASHBOARD_API_SECRET", "DASHBOARD_SESSION_SECRET")
-# Values that mean "not filled in yet", including addresses an older .env.example gave that only work in Docker.
+# Values that mean "not filled in yet", including addresses an older .env.example gave that do not work from the host.
 NOT_SET = {"", "replace-me", "http://prometheus:9090", "http://loki:3100", "http://jaeger:16686"}
+NOT_SET |= {f"postgresql://opspilot:opspilot@localhost:{port}/opspilot" for port in (5432, 5433)}
 
 
 def run(*command: object, cwd: Path = ROOT) -> None:
