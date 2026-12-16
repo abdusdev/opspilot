@@ -94,3 +94,9 @@ make down                 # stop everything
 ```
 
 Needs Docker Desktop with about 8 GB of free RAM.
+
+### Ports (localhost only)
+
+- `dashboard`: `http://127.0.0.1:3001`
+- `opspilot-api`: `http://127.0.0.1:4100`
+- `opspilot-db` (Postgres + pgvector): `127.0.0.1:5433`
