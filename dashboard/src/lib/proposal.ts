@@ -8,8 +8,15 @@ const VERBS: Record<string, (target: string) => string> = {
   set_config: (target) => `Change a setting of ${target}`,
 };
 
+/** The setting a set_config would change, as "DB_POOL_MAX=20", or null when there is none. */
+export function settingText({ action, key, value }: Proposal): string | null {
+  return action === 'set_config' && key && value ? `${key}=${value}` : null;
+}
+
 /** What would happen, in plain words: "Restart redis". */
-export function actionPhrase({ action, target }: Proposal): string {
+export function actionPhrase(proposal: Proposal): string {
+  const { action, target, key, value } = proposal;
+  if (settingText(proposal)) return `Set ${key} to ${value} on ${target}`;
   return VERBS[action]?.(target) ?? `${words(action)} on ${target}`;
 }
 

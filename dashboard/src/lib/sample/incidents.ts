@@ -110,6 +110,8 @@ export const SAMPLE_INCIDENTS: IncidentDetail[] = [
       reason: 'Set DB_POOL_MAX back to 20 (runbook: database pool)',
       risk: 'low',
       idempotency_key: 'incident-11:set_config:orders',
+      key: 'DB_POOL_MAX',
+      value: '20',
     },
     approval: approved('2026-11-25T18:09:00Z'),
     timeline: steps(

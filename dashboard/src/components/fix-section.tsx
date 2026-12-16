@@ -1,4 +1,4 @@
-import { actionPhrase, approvalText } from '@/lib/proposal';
+import { actionPhrase, approvalText, settingText } from '@/lib/proposal';
 import { Decision } from './decision';
 import { words } from '@/lib/status';
 import type { IncidentDetail } from '@/lib/types';
@@ -26,6 +26,7 @@ export function FixSection({ incident, state, onDecided }: Props) {
   }
 
   const waiting = status === 'awaiting_approval';
+  const setting = settingText(proposal);
   return (
     <Stage id="proposed-fix" title="Proposed fix" state={state} gate>
       <div className={waiting ? styles.waiting : styles.settled}>
@@ -39,6 +40,14 @@ export function FixSection({ incident, state, onDecided }: Props) {
           <dd>
             <code>{proposal.target}</code>
           </dd>
+          {setting && (
+            <>
+              <dt>Setting</dt>
+              <dd>
+                <code>{setting}</code>
+              </dd>
+            </>
+          )}
           <dt>Reason</dt>
           <dd>{proposal.reason}</dd>
           <dt>Risk</dt>
