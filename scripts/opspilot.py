@@ -77,10 +77,17 @@ def train() -> None:
     run(PYTHON, "-m", "ml.train", cwd=AI_DIR)
 
 
+def load_runbooks() -> None:
+    """The Root Cause agent searches the runbooks in the OpsPilot database, which starts empty."""
+    run("docker", "compose", "--profile", "opspilot", "up", "--detach", "--wait", "opspilot-db")
+    run(PYTHON, "-m", "rag.ingest", cwd=AI_DIR)
+
+
 def setup() -> None:
     write_env()
     install()
     train()
+    load_runbooks()
 
 
 def main() -> None:
