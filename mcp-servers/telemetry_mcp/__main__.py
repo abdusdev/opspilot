@@ -3,12 +3,14 @@
 import os
 
 import httpx
+from env_file import load_env
 
 from .backends import Backends
 from .server import create_server
 
 
 def main() -> None:
+    load_env()
     backends = Backends(
         httpx.AsyncClient(timeout=10),
         os.environ.get("PROMETHEUS_URL", "http://localhost:9090"),

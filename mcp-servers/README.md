@@ -9,6 +9,8 @@ Tool list: `contracts/mcp_tools.md`. Test each server alone with MCP Inspector b
 | `knowledge_mcp/` | `http://127.0.0.1:8002/mcp` | runbook search works; **past incidents are not connected yet** |
 | `actions_mcp/` | `http://127.0.0.1:8003/mcp` | reads approvals from `actions_audit` when `OPSPILOT_DB_URL` is set; refuses changes otherwise |
 
+All three read the repository's `.env`; a variable already set in the terminal wins.
+
 Run the tests from the repository root: `pytest`.
 
 ## telemetry-mcp
