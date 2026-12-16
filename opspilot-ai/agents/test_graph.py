@@ -80,9 +80,11 @@ def test_graph_wiring_adds_each_agents_state() -> None:
     )
     rc_llm = FakeStructuredLLM(
         RootCauseOutput(
-            no_incident=False,
-            summary="redis timeout",
+            problem_found=True,
+            component="redis",
             explanation="redis timed out",
+            evidence_ids=["E1"],
+            confidence="high",
             runbook="redis.md",
         )
     )
