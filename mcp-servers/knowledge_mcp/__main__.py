@@ -3,6 +3,8 @@
 import logging
 import os
 
+from env_file import load_env
+
 from .runbooks import RunbookStore, load_search
 from .server import create_server
 from .store import KnowledgeStore, NotConnected
@@ -19,6 +21,7 @@ def build_store() -> KnowledgeStore:
 
 
 def main() -> None:
+    load_env()
     server = create_server(
         build_store(),
         host=os.environ.get("MCP_HOST", "127.0.0.1"),

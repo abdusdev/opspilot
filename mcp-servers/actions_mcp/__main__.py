@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from env_file import load_env
+
 from .audit import AuditStore, NotConnected
 from .postgres import PostgresAuditStore
 from .server import create_server
@@ -10,6 +12,7 @@ from .shop import Shop
 
 
 def main() -> None:
+    load_env()
     default = Path(__file__).resolve().parents[2] / "docker-compose.yml"
     db_url = os.environ.get("OPSPILOT_DB_URL")
     audit: AuditStore = PostgresAuditStore(db_url) if db_url else NotConnected()
