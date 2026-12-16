@@ -12,6 +12,8 @@ coverage/
 __pycache__/
 *.py[cod]
 .venv/
+# Logs and process ids written by scripts/opspilot.py start
+.run/
 venv/
 .pytest_cache/
 .ruff_cache/
