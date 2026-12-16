@@ -3,15 +3,18 @@
 import os
 from pathlib import Path
 
-from .audit import NotConnected
+from .audit import AuditStore, NotConnected
+from .postgres import PostgresAuditStore
 from .server import create_server
 from .shop import Shop
 
 
 def main() -> None:
     default = Path(__file__).resolve().parents[2] / "docker-compose.yml"
+    db_url = os.environ.get("OPSPILOT_DB_URL")
+    audit: AuditStore = PostgresAuditStore(db_url) if db_url else NotConnected()
     server = create_server(
-        NotConnected(),
+        audit,
         Shop(Path(os.environ.get("SHOPLITE_COMPOSE_FILE", default))),
         host=os.environ.get("MCP_HOST", "127.0.0.1"),
         port=int(os.environ.get("MCP_PORT", "8003")),
