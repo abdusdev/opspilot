@@ -24,12 +24,18 @@ def _import_graph() -> Any:
             "pgvector.psycopg": fake_pgvector_psycopg,
         },
     ):
-        from agents.graph import graph
+        from agents.graph import (
+            graph,
+            investigator_node,
+            remediation_node,
+            root_cause_node,
+        )
         from agents.remediation import ProposalOutput
         from agents.root_cause import RootCauseOutput
         from agents.triage import TriageOutput, triage
 
-        return graph, triage, TriageOutput, RootCauseOutput, ProposalOutput
+        nodes = (triage, investigator_node, root_cause_node, remediation_node)
+        return graph, nodes, TriageOutput, RootCauseOutput, ProposalOutput
 
 
 class FakeStructuredLLM:
@@ -75,7 +81,8 @@ class FakeInvestigatorLLM:
 
 
 def test_graph_wiring_adds_each_agents_state() -> None:
-    graph, triage_fn, TriageOutput, RootCauseOutput, ProposalOutput = _import_graph()
+    graph, nodes, TriageOutput, RootCauseOutput, ProposalOutput = _import_graph()
+    triage_fn, investigator_node, root_cause_node, remediation_node = nodes
 
     triage_llm = FakeStructuredLLM(
         TriageOutput(severity="high", type="latency", service="payments")
@@ -99,13 +106,16 @@ def test_graph_wiring_adds_each_agents_state() -> None:
         )
     )
 
+    # The globals the nodes really use: a patch by module name can land on a second copy of the module.
+    investigate = investigator_node.__globals__["investigate"]
     with (
         patch.dict(triage_fn.__globals__, {"get_llm": lambda: triage_llm}),
-        patch("agents.investigator.MultiServerMCPClient", return_value=FakeMCPClient()),
-        patch("agents.investigator.get_llm", return_value=FakeInvestigatorLLM()),
-        patch("agents.root_cause.search_runbooks", return_value=[]),
-        patch("agents.root_cause.get_llm", return_value=rc_llm),
-        patch("agents.remediation.get_llm", return_value=rem_llm),
+        patch.dict(
+            investigate.__globals__,
+            {"MultiServerMCPClient": lambda _servers: FakeMCPClient(), "get_llm": lambda: FakeInvestigatorLLM()},
+        ),
+        patch.dict(root_cause_node.__globals__, {"search_runbooks": lambda _query, k: [], "get_llm": lambda: rc_llm}),
+        patch.dict(remediation_node.__globals__, {"get_llm": lambda: rem_llm}),
     ):
         config = {"configurable": {"thread_id": "test-incident-99"}}
         initial = {
