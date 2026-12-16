@@ -8,10 +8,9 @@ import os
 from typing import Literal
 
 import httpx
+from agents.graph import graph
 from fastapi import BackgroundTasks, FastAPI
 from pydantic import BaseModel
-
-from agents.graph import graph
 
 API_URL = os.environ.get("OPSPILOT_API_URL", "http://127.0.0.1:4100")
 app = FastAPI()
