@@ -22,7 +22,7 @@ class PostgresAuditStore:
         self._connect = connect
 
     def _approval_sync(self, idempotency_key: str) -> Approval | None:
-        with self._connect(self._db_url) as conn, conn.cursor() as cur:
+        with self._connect(self._db_url, connect_timeout=5) as conn, conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT decision, action, target, key, value
@@ -48,7 +48,7 @@ class PostgresAuditStore:
         return await asyncio.to_thread(self._approval_sync, idempotency_key)
 
     def _completed_sync(self, idempotency_key: str) -> dict[str, Any] | None:
-        with self._connect(self._db_url) as conn, conn.cursor() as cur:
+        with self._connect(self._db_url, connect_timeout=5) as conn, conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT result
@@ -73,7 +73,7 @@ class PostgresAuditStore:
         result_json = (
             json.dumps(entry.result, default=str) if entry.result is not None else None
         )
-        with self._connect(self._db_url) as conn:
+        with self._connect(self._db_url, connect_timeout=5) as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """

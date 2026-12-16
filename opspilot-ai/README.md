@@ -15,7 +15,7 @@ uvicorn agents.service:app --port 8000
 
 It reads the model settings from `.env`. Besides the two calls of the API (`/investigations`, `/incidents/:id/decision`)
 it has `POST /detections`, which only the detector uses. `OPSPILOT_API_URL` is where the API is (default
-`http://127.0.0.1:4100`). An approved fix is not applied yet: the incident ends as `failed`.
+`http://127.0.0.1:4100`). When a fix is approved, `service.py` runs it via `actions-mcp` (`ACTIONS_MCP_URL`, default `http://127.0.0.1:8003/mcp`) and then verifies the fix with `ml/detector.py` and `ml/predict.py`. Running approved fixes end-to-end requires `actions-mcp` (with `OPSPILOT_DB_URL` set), Prometheus, and trained models (`*.pkl` from `ml/train.py`).
 
 ## Detect faults on the running shop
 

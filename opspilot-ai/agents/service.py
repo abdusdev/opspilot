@@ -5,6 +5,7 @@ From opspilot-ai/: uvicorn agents.service:app --port 8000
 
 import logging
 import os
+from datetime import UTC, datetime
 from typing import Literal
 
 import httpx
@@ -48,8 +49,13 @@ def step(incident_id: int, agent: str, message: str) -> None:
     send("POST", incident_id, "steps", {"agent": agent, "message": message})
 
 
-def result(incident_id: int, status: str, summary: str | None = None) -> None:
-    send("PUT", incident_id, "result", {"status": status, "verification": None})
+def result(
+    incident_id: int,
+    status: str,
+    summary: str | None = None,
+    verification: dict | None = None,
+) -> None:
+    send("PUT", incident_id, "result", {"status": status, "verification": verification})
     if summary:
         logger.warning("Incident %s is %s: %s", incident_id, status, summary)
 
@@ -111,11 +117,43 @@ def detections(body: Detection, background: BackgroundTasks) -> dict:
 def decision(incident_id: int, body: Decision, background: BackgroundTasks) -> dict:
     # A rejected fix needs nothing more: the API has already saved it, and nothing is run.
     if body.decision == "approved":
-        background.add_task(not_applied, incident_id)
+        background.add_task(apply_fix, incident_id, body.idempotency_key)
     return {"incident_id": incident_id}
 
 
-def not_applied(incident_id: int) -> None:
-    """Applying a fix is not built yet, so say so instead of leaving the incident "executing"."""
-    step(incident_id, "remediation", "Approved, but applying fixes is not built yet. Nothing was run.")
-    result(incident_id, "failed", "approved, but nothing can apply fixes yet")
+def apply_fix(incident_id: int, idempotency_key: str) -> None:
+    from .execute import run_fix
+    from .verify import check_fix
+
+    config = {"configurable": {"thread_id": f"incident-{incident_id}"}}
+    proposal = graph.get_state(config).values.get("proposal")
+    if not proposal:
+        result(
+            incident_id,
+            "failed",
+            verification={"checked_at": "", "summary": "No proposal found for incident"},
+        )
+        return
+    applied = run_fix(
+        incident_id,
+        proposal,
+        idempotency_key,
+        step_fn=step,
+        result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
+    )
+    if applied:
+        try:
+            check_fix(
+                incident_id,
+                result_fn=lambda iid, st, ver: result(iid, st, verification=ver),
+            )
+        except Exception as error:  # noqa: BLE001
+            reason = str(error) or type(error).__name__
+            result(
+                incident_id,
+                "failed",
+                verification={
+                    "checked_at": datetime.now(UTC).isoformat(),
+                    "summary": f"Verification failed: {reason}",
+                },
+            )
