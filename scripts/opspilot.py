@@ -72,9 +72,15 @@ def install() -> None:
     run(PYTHON, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", *wanted)
 
 
+def train() -> None:
+    """The model files are not in git, so each computer builds them from the data in opspilot-ai/ml/data/."""
+    run(PYTHON, "-m", "ml.train", cwd=AI_DIR)
+
+
 def setup() -> None:
     write_env()
     install()
+    train()
 
 
 def main() -> None:
