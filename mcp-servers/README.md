@@ -7,7 +7,7 @@ Tool list: `contracts/mcp_tools.md`. Test each server alone with MCP Inspector b
 | --- | --- | --- |
 | `telemetry_mcp/` | `http://127.0.0.1:8001/mcp` | works against the running shop |
 | `knowledge_mcp/` | `http://127.0.0.1:8002/mcp` | runbook search works; **past incidents are not connected yet** |
-| `actions_mcp/` | `http://127.0.0.1:8003/mcp` | status works; **refuses every change** until approvals can be read |
+| `actions_mcp/` | `http://127.0.0.1:8003/mcp` | reads approvals from `actions_audit` when `OPSPILOT_DB_URL` is set; refuses changes otherwise |
 
 Run the tests from the repository root: `pytest`.
 
@@ -69,19 +69,19 @@ The only server that changes the shop. It runs `docker compose` on the computer 
 
 ```bash
 cd mcp-servers
-python -m actions_mcp            # http://127.0.0.1:8003/mcp
+pip install -r requirements.txt
+OPSPILOT_DB_URL=postgresql://... python -m actions_mcp   # http://127.0.0.1:8003/mcp
 ```
 
 | Setting | Default |
 | --- | --- |
+| `OPSPILOT_DB_URL` | _(unset)_ — uses `NotConnected` (refuses all changes, logs to stderr) |
 | `SHOPLITE_COMPOSE_FILE` | `docker-compose.yml` in the repository root |
 | `MCP_HOST`, `MCP_PORT` | `127.0.0.1`, `8003` |
 
 It has no sign-in and controls Docker, so keep it on `127.0.0.1`.
 
-Started like this, `get_container_status` works and every change is refused, because approvals cannot be read.
-Calls are logged to the terminal only. To connect it, write a class that implements `AuditStore` in
-`actions_mcp/audit.py` and pass it to `create_server`.
+When `OPSPILOT_DB_URL` is set, `actions-mcp` uses `PostgresAuditStore` (`actions_mcp/postgres.py`) to read approvals and log every call to the `actions_audit` table (created by `opspilot-api`). When unset, `get_container_status` works and every change is refused.
 
 How it applies the contract:
 
@@ -98,6 +98,6 @@ How it applies the contract:
 
 ## Still to agree
 
-- The columns of `actions_audit` and `incidents`.
+- The columns of `incidents`.
 - `proposal` in `contracts/incident_state.json` has only `action` and `target`. It has nowhere to put the key and
   value of `set_config`, so a person cannot yet approve a particular value (scenarios 2 and 4).
